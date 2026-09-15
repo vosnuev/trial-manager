@@ -2,21 +2,67 @@
 
 체험단 캠페인을 등록·관리하고, 스케줄을로 달력으로 확인하고, 지도로 방문 동선을 계획할 수 있는 웹 앱입니다.
 
-- **라이브 앱:** https://app-9a20c446.base44.app
-- **플랫폼:** Base44 (앱 ID `6940100ccb0949c59a20c446`)
+**v1.0**: Base44 플랫폼 기반 (라이브 앱: https://app-9a20c446.base44.app)
+**v2.0**: 자체 호스팅 (GitHub + Supabase + Vercel) ← 현재 상태
 
 ---
 
-## ⚠️ 중요: Base44 빌더 환경 전용
+## 🎯 기술 스택 (v2.0 — 자체 호스팅)
 
-이 레포지토리의 소스코드는 **Base44 빌더에서 작성된 것**입니다. 다음 이유로 **Base44 플랫폼 안에서만 동작**합니다:
+| 구분 | 기술 | 선택 이유 |
+|------|------|------|
+| 프론트엔드 | React 18 + Vite | 빠른 HMR, 가벼운 번들 |
+| UI | Tailwind CSS + shadcn/ui (Radix UI) | 자유로운 커스터마이징, 접근성 |
+| 상태 관리 | @tanstack/react-query | 서버 상태 캐싱, 재검증 |
+| 지도 | react-leaflet, leaflet | 무료 오픈소스, 한국 도로 데이터 양호 |
+| 백엔드 | **Supabase** (PostgreSQL) | 관계형 DB + 인증 + 스토리지 + 실시간을 한 번에 |
+| Geocoding | **Kakao Local API** (Naver 폴백) | 한국 주소 정확도 최고, 무료 300만건/월 |
+| 인증 | Supabase Auth (Email Magic Link + OAuth) | 별도 구축 불필요, RLS로 데이터 격리 |
+| 호스팅 | Vercel / Netlify | GitHub 연동 자동 배포, 무료 |
 
-1. **`@base44/sdk` 의존성** — 백엔드 인증, 엔티티 CRUD, 통합 호출
-2. **base44 빌더가 주입하는 모듈** (`@/lib/query-client`, `AuthContext`, `VisualEditAgent`, `NavigationTracker`, `app-params`, `PageNotFound` 등)
-3. **`@/components/ui/*`** — base44가 제공하는 shadcn 컴포넌트 빌드
-4. **Vite 플러그인** — `@base44/vite-plugin`이 빌드 시 앱 ID/백엔드 URL 주입
+---
 
-즉, **`npm install` + `npm run dev`로 로컬에서 실행하려면** base44 빌더의 추가 의존성과 환경 변수가 필요해요. **소스 코드 자체는 GitHub에서 읽고 리뷰할 수 있습니다.**
+## ⚙️ 시작하기
+
+### 1) Supabase 설정
+
+1. [supabase.com](https://supabase.com) 접속 → 프로젝트 생성
+2. SQL Editor 열기
+3. `supabase/migrations/001_initial_schema.sql` 내용 붙여넣기 → Run
+4. Project Settings → API:
+   - **Project URL** 복사
+   - **anon public** key 복사
+5. Storage → New bucket → 이름: `public-files`, Public 체크
+
+### 2) Kakao Developers 설정
+
+1. [developers.kakao.com](https://developers.kakao.com) → 앱 생성
+2. 앱 설정 → 플랫폼 → Web 플랫폼 추가 → `http://localhost:5173` 등록
+3. 제품 설정 → 카카오맵 → 활성화
+4. 앱 설정 → 일반 → **REST API 키** 복사
+
+### 3) 환경 변수 설정
+
+```bash
+cp .env.example .env
+```
+
+`.env` 파일에 위에서 받은 값 채우기:
+
+```env
+VITE_SUPABASE_URL=https://xxxxx.supabase.co
+VITE_SUPABASE_ANON_KEY=eyJhb...
+VITE_KAKAO_REST_API_KEY=abc123...
+```
+
+### 4) 로컬 실행
+
+```bash
+npm install
+npm run dev
+```
+
+`http://localhost:5173`에서 동작합니다.
 
 ---
 
@@ -24,69 +70,79 @@
 
 ```
 trial-manager/
-├── README.md
-├── PROJECT.md                       # 프로젝트 명세
-├── package.json                    # npm 의존성
-├── index.html                      # 빌드된 SPA 엔트리
-├── manifest.json                   # PWA 매니페스트
-├── assets/                         # 빌드된 정적 자산 (JS 번들 770KB)
-│   ├── index-JIjpQAQv.js
-│   └── index-Di372Gjf.css
+├── README.md, PROJECT.md
+├── package.json, vite.config.js, tailwind.config.js, postcss.config.js, jsconfig.json
+├── .env.example                            # 환경 변수 템플릿
+├── index.html
+├── supabase/
+│   └── migrations/
+│       └── 001_initial_schema.sql          # DB 스키마 + RLS 정책
 └── src/
-    ├── App.jsx                     # 라우터 + 인증 게이트
-    ├── Layout.jsx                  # 레이아웃 래퍼
-    ├── pages.config.js             # 페이지 라우트 설정
+    ├── main.jsx                            # React 진입점
+    ├── App.jsx                             # 라우터 + AuthProvider
+    ├── index.css                           # Tailwind + Leaflet
+    ├── pages.config.js
+    ├── Layout.jsx
     ├── pages/
-    │   └── Home.jsx                # 메인 페이지 (탭: 체험단/스케줄/지도)
+    │   └── Home.jsx                        # 메인 (체험단/스케줄/지도 탭)
     ├── api/
-    │   └── base44Client.js         # Base44 SDK 클라이언트
-    ├── components/
-    │   ├── campaign/
-    │   │   ├── CampaignForm.jsx    # 체험단 등록/수정 폼
-    │   │   ├── CampaignCard.jsx    # 체험단 카드
-    │   │   └── CampaignDetail.jsx  # 상세 모달
-    │   ├── schedule/
-    │   │   └── MonthlyCalendar.jsx # 월간 달력
-    │   └── map/
-    │       └── CampaignMap.jsx     # 지도 + 동선 계획
-    └── (lib/, components/ui/ 등 base44 표준 모듈은 빌더가 관리)
-└── base44/
-    └── entities/
-        └── Campaign.json           # 체험단 엔티티 스키마
+    │   ├── supabaseClient.js               # Supabase 클라이언트
+    │   ├── geocoding.js                    # Kakao/Naver Geocoding
+    │   ├── client.js                       # base44 호환 wrapper
+    │   └── entities/
+    │       ├── campaigns.js                # Campaign CRUD + Realtime
+    │       ├── blockedTimes.js             # BlockedTime CRUD + Realtime
+    │       └── index.js
+    ├── lib/
+    │   ├── utils.js                       # cn(), 날짜 포맷, createPageUrl
+    │   ├── query-client.js                # TanStack Query 클라이언트
+    │   ├── AuthContext.jsx                # Supabase Auth context
+    │   └── PageNotFound.jsx
+    └── components/
+        ├── UserNotRegisteredError.jsx
+        ├── campaign/                      # Form/Card/Detail (v1과 동일)
+        ├── schedule/                      # MonthlyCalendar (v1과 동일)
+        ├── map/                           # CampaignMap (v1과 동일)
+        └── ui/                            # shadcn 컴포넌트 직접 추가 (예정)
 ```
 
 ---
 
-## 🛠️ 기술 스택
+## 🔌 마이그레이션 (base44 → 자체 호스팅)
 
-| 구분 | 기술 |
-|------|------|
-| 프론트엔드 | React 18 + Vite |
-| UI | Tailwind CSS, shadcn/ui (Radix UI) |
-| 상태 | @tanstack/react-query |
-| 지도 | react-leaflet, leaflet |
-| 드래그앤드롭 | @hello-pangea/dnd |
-| 날짜 | date-fns (한국어 locale) |
-| 백엔드 | Base44 (entities, auth, integrations, hosting) |
+### 데이터 이전
 
-자세한 내용은 `PROJECT.md` 참조.
+base44 → Supabase 이전은 **사용자가 직접 데이터 추출 → INSERT** 방식:
 
----
+1. base44 빌더에서 기존 데이터 JSON으로 추출 (예: 체험단 1건)
+2. Supabase Table Editor에서 INSERT 또는 SQL Editor에서:
 
-## 🔌 백엔드 연동
+```sql
+insert into public.campaigns (user_id, name, platform, ...) values (...);
+```
 
-- **Base44 백엔드:** `https://app.base44.com` (앱 ID `6940100ccb0949c59a20c446`)
-- **Supabase 스토리지:** 이미지 업로드/호스팅
-- **인증:** Base44 OAuth (Google, Apple, GitHub, Email)
-- **데이터베이스:** Base44 entities (`Campaign`, `BlockedTime`, `User`)
-- **LLM 통합:** `Core.InvokeLLM` (주소 → 좌표 변환)
-- **n8n 웹훅:** 체험단 링크 자동 메타데이터 추출
+### 인증 사용자
+
+- 새 사용자 = Supabase Auth 가입 필요 (이메일 매직링크 또는 OAuth)
+- 기존 base44 사용자는 **재가입 필요**
 
 ---
 
-## 🌐 라이브 앱
+## 🚀 배포
 
-빌드된 정적 결과물만으로도 `index.html`을 직접 서빙하면 화면을 볼 수 있지만, base44 백엔드 인증/엔티티 호출이 필요하므로 **라이브 앱** (https://app-9a20c446.base44.app)을 통해 정상 동작을 확인하세요.
+### Vercel (추천)
+
+1. [vercel.com](https://vercel.com) → GitHub 계정 연결
+2. 레포 import → Framework: Vite 자동 인식
+3. Environment Variables에 `.env` 값 추가
+4. Deploy
+
+### Netlify
+
+1. [netlify.com](https://netlify.com) → GitHub 연결
+2. Build: `npm run build`, Publish: `dist`
+3. Environment Variables 설정
+4. Deploy
 
 ---
 

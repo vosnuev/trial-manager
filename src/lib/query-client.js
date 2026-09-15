@@ -1,0 +1,27 @@
+/**
+ * TanStack Query client — base44 표준 queryClientInstance 호환
+ *
+ * 사용법 (기존과 동일):
+ *   import { QueryClientProvider } from '@tanstack/react-query';
+ *   import { queryClientInstance } from '@/lib/query-client';
+ *
+ *   <QueryClientProvider client={queryClientInstance}>
+ *     ...
+ *   </QueryClientProvider>
+ */
+
+import { QueryClient } from '@tanstack/react-query';
+
+export const queryClientInstance = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 1000 * 60 * 5,        // 5분간 캐시 신선
+      cacheTime: 1000 * 60 * 30,       // 30분간 메모리 유지
+      refetchOnWindowFocus: false,
+      retry: 1,
+    },
+    mutations: {
+      retry: 0,
+    },
+  },
+});
