@@ -70,6 +70,8 @@ begin
 end;
 $$ language plpgsql;
 
+-- 트리거가 이미 있으면 삭제 후 재생성 (멱등)
+drop trigger if exists trg_campaigns_updated_at on public.campaigns;
 create trigger trg_campaigns_updated_at
   before update on public.campaigns
   for each row execute function public.set_updated_at();
@@ -92,6 +94,7 @@ create table if not exists public.blocked_times (
 create index if not exists idx_blocked_times_user_id on public.blocked_times(user_id);
 create index if not exists idx_blocked_times_day on public.blocked_times(user_id, day_of_week);
 
+drop trigger if exists trg_blocked_times_updated_at on public.blocked_times;
 create trigger trg_blocked_times_updated_at
   before update on public.blocked_times
   for each row execute function public.set_updated_at();
@@ -117,10 +120,19 @@ create policy "Users can manage own blocked_times"
   with check (auth.uid() = user_id);
 
 -- =====================================================
--- 4) Realtime 활성화 (실시간 구독)
+-- 4) Realtime 활성화 (실시간 구독) — 멱등
 -- =====================================================
-alter publication supabase_realtime add table public.campaigns;
-alter publication supabase_realtime add table public.blocked_times;
+do $$
+ begin
+   alter publication supabase_realtime add table public.campaigns;
+ exception when duplicate_object then null;
+ end $$;
+
+do $$
+ begin
+   alter publication supabase_realtime add table public.blocked_times;
+ exception when duplicate_object then null;
+ end $$;
 
 -- =====================================================
 -- 5) Storage 버킷 — 이미지 업로드용
