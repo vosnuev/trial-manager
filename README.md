@@ -18,11 +18,47 @@
 | 백엔드 | **Supabase** (PostgreSQL) | 관계형 DB + 인증 + 스토리지 + 실시간을 한 번에 |
 | Geocoding | **Kakao Local API** (Naver 폴백) | 한국 주소 정확도 최고, 무료 300만건/월 |
 | 인증 | Supabase Auth (Email Magic Link + OAuth) | 별도 구축 불필요, RLS로 데이터 격리 |
+| 비밀 관리 | [Infisical](https://infisical.com) (MIT 오픈소스) | 무료 tier, 감사 로그, Vercel 통합 |
 | 호스팅 | Vercel / Netlify | GitHub 연동 자동 배포, 무료 |
 
 ---
 
 ## ⚙️ 시작하기
+
+### 0) Infisical 설정 (환경변수 관리)
+
+> 📋 **왜 Infisical인가?** — 자세한 비교/이유: [`docs/decisions/0008-infisical-for-secrets.md`](docs/decisions/0008-infisical-for-secrets.md)
+
+1. [infisical.com](https://infisical.com) → 무료 가입
+2. 새 프로젝트 생성: `trial-manager`
+3. Environment `dev` 생성 (기본값)
+4. 각 secret 추가:
+
+   | Key | 어디서 받나 |
+   |-----|------------|
+   | `VITE_SUPABASE_URL` | 아래 1단계 |
+   | `VITE_SUPABASE_ANON_KEY` | 아래 1단계 |
+   | `VITE_KAKAO_REST_API_KEY` | 아래 2단계 |
+
+5. **CLI 설치 (macOS)**:
+   ```bash
+   brew install infisical/get/infisical
+   infisical login
+   ```
+6. **프로젝트 연결**:
+   ```bash
+   infisical init  # 현재 디렉토리에 .infisical.json 생성
+   # 또는:
+   infisical link --project <PROJECT_ID> --env dev
+   ```
+
+7. **로컬 실행** (`.env` 파일 없이):
+   ```bash
+   npm install
+   npm run dev  # 자동으로 infisical run -- vite 실행됨
+   ```
+
+> ⚠️ `.env` 파일을 GitHub에 절대 푸시하지 마세요. `.gitignore`에 포함됨.
 
 ### 1) Supabase 설정
 

@@ -1,0 +1,10 @@
+{
+  "$schema": "https://infisical.com/schema/infisical.json",
+  "workspaceId": "REPLACE_WITH_YOUR_WORKSPACE_ID",
+  "defaultEnvironment": "dev",
+  "gitBranchToEnvironmentMapping": {
+    "main": "prod",
+    "develop": "dev",
+    "feature/*": "dev"
+  }
+}

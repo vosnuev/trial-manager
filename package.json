@@ -5,8 +5,9 @@
   "type": "module",
   "description": "체험단 매니저 — 체험단 등록/관리, 달력 스케줄, 지도 동선 계획",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
+    "dev": "infisical run -- vite",
+    "build": "infisical run -- vite build",
+    "build:no-secrets": "vite build",
     "preview": "vite preview",
     "lint": "eslint ."
   },
