@@ -1,0 +1,190 @@
+import React from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { X, MapPin, Calendar, Clock, Phone, ExternalLink, Link as LinkIcon } from 'lucide-react';
+import { format } from 'date-fns';
+import { ko } from 'date-fns/locale';
+
+
+export default function CampaignDetail({ campaign, onClose }) {
+  if (!campaign) return null;
+
+
+  const formatDate = (dateString) => {
+    if (!dateString) return '';
+    const date = new Date(dateString);
+    return format(date, 'yyyy년 M월 d일 (EEE)', { locale: ko });
+  };
+
+
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+      <Card className="w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+        <CardHeader>
+          <div className="flex justify-between items-start">
+            <CardTitle className="text-xl">{campaign.name}</CardTitle>
+            <Button size="icon" variant="ghost" onClick={onClose}>
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
+          {campaign.category && (
+            <Badge className="w-fit">{campaign.category}</Badge>
+          )}
+        </CardHeader>
+
+
+        <CardContent className="space-y-4">
+          {campaign.images?.length > 0 && (
+            <div className="grid grid-cols-2 gap-2">
+              {campaign.images.map((img, idx) => (
+                <img
+                  key={idx}
+                  src={img}
+                  alt={`${campaign.name} ${idx + 1}`}
+                  className="w-full h-40 object-cover rounded-lg"
+                />
+              ))}
+            </div>
+          )}
+
+
+          {campaign.review_deadline && (
+            <div className="flex items-center gap-2">
+              <Calendar className="w-5 h-5 text-slate-500" />
+              <div>
+                <div className="text-sm text-slate-500">리뷰 마감일</div>
+                <div className="font-medium">{formatDate(campaign.review_deadline)}</div>
+              </div>
+            </div>
+          )}
+
+
+          {campaign.scheduled_date && (
+            <div className="flex items-center gap-2 p-3 bg-orange-50 rounded-lg">
+              <Calendar className="w-5 h-5 text-orange-600" />
+              <div>
+                <div className="text-sm text-orange-600">체험확정 날짜</div>
+                <div className="font-medium text-orange-700">
+                  {formatDate(campaign.scheduled_date)} {campaign.scheduled_time || ''}
+                </div>
+              </div>
+            </div>
+          )}
+
+
+          {campaign.available_days?.length > 0 && (
+            <div className="flex items-start gap-2">
+              <Clock className="w-5 h-5 text-slate-500 mt-1" />
+              <div>
+                <div className="text-sm text-slate-500">체험 가능 시간</div>
+                <div className="flex gap-2 mt-1">
+                  {['일', '월', '화', '수', '목', '금', '토']
+                    .filter(day => campaign.available_days.includes(day))
+                    .map(day => (
+                      <Badge key={day} variant="outline">{day}</Badge>
+                    ))}
+                </div>
+                {(campaign.available_time_start || campaign.available_time_end) && (
+                  <div className="mt-1 text-sm">
+                    {campaign.available_time_start} - {campaign.available_time_end}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+
+          {campaign.visit_address && (
+            <div className="flex items-start gap-2">
+              <MapPin className="w-5 h-5 text-slate-500 mt-1" />
+              <div>
+                <div className="text-sm text-slate-500">방문 주소</div>
+                <div>{campaign.visit_address}</div>
+              </div>
+            </div>
+          )}
+
+
+          {campaign.nearby_stations?.length > 0 && (
+            <div className="flex items-start gap-2">
+              <MapPin className="w-5 h-5 text-slate-500 mt-1" />
+              <div>
+                <div className="text-sm text-slate-500 mb-1">근처 역</div>
+                <div className="flex gap-2 flex-wrap">
+                  {campaign.nearby_stations.map((station, idx) => (
+                    <Badge 
+                      key={idx} 
+                      style={{ backgroundColor: station.color || '#3b82f6', color: '#fff' }}
+                    >
+                      #{station.text || station}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+
+          {campaign.contact && (
+            <div className="flex items-center gap-2">
+              <Phone className="w-5 h-5 text-slate-500" />
+              <div>
+                <div className="text-sm text-slate-500">연락처</div>
+                <div>{campaign.contact}</div>
+              </div>
+            </div>
+          )}
+
+
+          {campaign.provided_service && (
+            <div>
+              <div className="text-sm text-slate-500 mb-1">제공 서비스</div>
+              <div>{campaign.provided_service}</div>
+            </div>
+          )}
+
+
+          {campaign.notes && (
+            <div>
+              <div className="text-sm text-slate-500 mb-1">주의사항</div>
+              <div className="text-sm">{campaign.notes}</div>
+            </div>
+          )}
+
+
+          {campaign.additional_notes && (
+            <div>
+              <div className="text-sm text-slate-500 mb-1">추가 안내사항</div>
+              <div className="text-sm">{campaign.additional_notes}</div>
+            </div>
+          )}
+
+
+          <div className="flex gap-2 pt-4 border-t">
+            {campaign.map_url && (
+              <Button
+                variant="outline"
+                className="flex-1"
+                onClick={() => window.open(campaign.map_url, '_blank')}
+              >
+                <ExternalLink className="w-4 h-4 mr-2" />
+                네이버 지도
+              </Button>
+            )}
+            {campaign.campaign_link && (
+              <Button
+                variant="outline"
+                className="flex-1"
+                onClick={() => window.open(campaign.campaign_link, '_blank')}
+              >
+                <LinkIcon className="w-4 h-4 mr-2" />
+                체험단 링크
+              </Button>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

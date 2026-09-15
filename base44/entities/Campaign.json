@@ -1,0 +1,143 @@
+{
+  "name": "Campaign",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "체험단 이름"
+    },
+    "platform": {
+      "type": "string",
+      "description": "체험단 플랫폼"
+    },
+    "review_deadline": {
+      "type": "string",
+      "format": "date",
+      "description": "리뷰 마감일"
+    },
+    "provided_service": {
+      "type": "string",
+      "description": "제공 서비스/물품"
+    },
+    "visit_address": {
+      "type": "string",
+      "description": "방문 주소"
+    },
+    "nearby_stations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string"
+          }
+        }
+      },
+      "description": "근처 역"
+    },
+    "map_url": {
+      "type": "string",
+      "description": "네이버 지도 URL"
+    },
+    "latitude": {
+      "type": "number",
+      "description": "위도"
+    },
+    "longitude": {
+      "type": "number",
+      "description": "경도"
+    },
+    "available_days": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "일",
+          "월",
+          "화",
+          "수",
+          "목",
+          "금",
+          "토"
+        ]
+      },
+      "description": "체험 가능 요일"
+    },
+    "available_time_start": {
+      "type": "string",
+      "description": "체험 가능 시작 시간 (HH:mm)"
+    },
+    "available_time_end": {
+      "type": "string",
+      "description": "체험 가능 종료 시간 (HH:mm)"
+    },
+    "same_day_reservation": {
+      "type": "boolean",
+      "description": "당일예약 및 방문 여부"
+    },
+    "scheduled_date": {
+      "type": "string",
+      "format": "date",
+      "description": "체험확정 날짜"
+    },
+    "scheduled_time": {
+      "type": "string",
+      "description": "체험확정 시간"
+    },
+    "visited": {
+      "type": "boolean",
+      "description": "방문 여부"
+    },
+    "notes": {
+      "type": "string",
+      "description": "예약 시 주의사항"
+    },
+    "additional_notes": {
+      "type": "string",
+      "description": "추가 안내사항"
+    },
+    "campaign_link": {
+      "type": "string",
+      "description": "체험단 링크"
+    },
+    "keywords": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "키워드 정보"
+    },
+    "images": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "체험단 사진 URL"
+    },
+    "review_completed": {
+      "type": "boolean",
+      "description": "리뷰 등록 완료 여부"
+    },
+    "contact": {
+      "type": "string",
+      "description": "담당자 연락처"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "대기중",
+        "예약완료",
+        "체험완료",
+        "리뷰완료"
+      ],
+      "default": "대기중",
+      "description": "진행 상태"
+    }
+  },
+  "required": [
+    "name"
+  ]
+}
