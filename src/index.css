@@ -1,9 +1,7 @@
+/* Tailwind base */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-
-/* Leaflet 기본 스타일 import */
-@import 'leaflet/dist/leaflet.css';
 
 :root {
   --background: 0 0% 100%;

@@ -97,7 +97,7 @@ export async function create(payload) {
 export async function update(id, payload) {
   const { data, error } = await supabase
     .from(TABLE)
-    .update({ ...payload,, updated_at: new Date().toISOString() })
+    .update({ ...payload, updated_at: new Date().toISOString() })
     .eq('id', id)
     .select()
     .single();

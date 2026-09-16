@@ -2,7 +2,7 @@
  * base44 client 호환 wrapper
  *
  * 기존 코드:
- *   import { base44 } from '@/api/base44Client';
+ *   import { base44 } from '@/api/client';
  *   await base44.entities.Campaign.list();
  *   await base44.integrations.Core.InvokeLLM({ prompt: ... });
  *

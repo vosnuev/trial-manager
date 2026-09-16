@@ -14,7 +14,7 @@
 | 프론트엔드 | React 18 + Vite | 빠른 HMR, 가벼운 번들 |
 | UI | Tailwind CSS + shadcn/ui (Radix UI) | 자유로운 커스터마이징, 접근성 |
 | 상태 관리 | @tanstack/react-query | 서버 상태 캐싱, 재검증 |
-| 지도 | react-leaflet, leaflet | 무료 오픈소스, 한국 도로 데이터 양호 |
+| 지도 | **react-kakao-maps-sdk** (Kakao Maps) | 한국 친숙 UI, 무료 tier, POI 풍부 |
 | 백엔드 | **Supabase** (PostgreSQL) | 관계형 DB + 인증 + 스토리지 + 실시간을 한 번에 |
 | Geocoding | **Kakao Local API** (Naver 폴백) | 한국 주소 정확도 최고, 무료 300만건/월 |
 | 인증 | Supabase Auth (Email Magic Link + OAuth) | 별도 구축 불필요, RLS로 데이터 격리 |

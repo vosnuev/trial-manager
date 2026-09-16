@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { createPageUrl } from './utils';
+import { createPageUrl } from '@/lib/utils';
 import { Calendar, Map, ListTodo, Settings } from 'lucide-react';
 
 

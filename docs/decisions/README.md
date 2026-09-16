@@ -29,6 +29,7 @@
 | [0006](0006-react-leaflet-for-map.md) | 지도 라이브러리로 react-leaflet 선택 | ✅ 수락 | 2026-09-16 |
 | [0007](0007-self-hosting-vercel.md) | 배포로 Vercel/Netlify (자체 호스팅) 선택 | ✅ 수락 | 2026-09-16 |
 | [0008](0008-infisical-for-secrets.md) | 환경변수 관리로 Infisical 선택 | ✅ 수락 | 2026-09-16 |
+| [0009](0009-kakao-maps-replaces-leaflet.md) | 지도를 Kakao Maps로 변경 (ADR 0006 대체) | ✅ 수락 | 2026-09-16 |
 
 ---
 
