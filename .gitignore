@@ -27,3 +27,8 @@ Thumbs.db
 
 # Base44
 .base44/
+# local server
+local-server/.venv/
+local-server/_probe/
+__pycache__/
+.pytest_cache/
