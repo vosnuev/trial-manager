@@ -2,12 +2,12 @@ import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { X, MapPin, Calendar, Clock, Phone, ExternalLink, Link as LinkIcon } from 'lucide-react';
+import { X, MapPin, Calendar, Clock, Phone, ExternalLink, Link as LinkIcon, PenLine } from 'lucide-react';
 import { format } from 'date-fns';
 import { ko } from 'date-fns/locale';
 
 
-export default function CampaignDetail({ campaign, onClose }) {
+export default function CampaignDetail({ campaign, onClose, onOpenBlog }) {
   if (!campaign) return null;
 
 
@@ -160,6 +160,13 @@ export default function CampaignDetail({ campaign, onClose }) {
             </div>
           )}
 
+
+          {onOpenBlog && (
+            <Button className="w-full bg-orange-500 hover:bg-orange-600" onClick={onOpenBlog}>
+              <PenLine className="w-4 h-4 mr-2" />
+              블로그 작업 (사진·느낀점·초안·발행)
+            </Button>
+          )}
 
           <div className="flex gap-2 pt-4 border-t">
             {campaign.map_url && (

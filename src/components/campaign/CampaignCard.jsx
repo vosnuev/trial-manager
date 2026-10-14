@@ -7,6 +7,8 @@ import { format } from 'date-fns';
 import { ko } from 'date-fns/locale';
 
 
+import BlogStatusBadge from '@/components/blog/BlogStatusBadge';
+
 export default function CampaignCard({ campaign, onEdit, onDelete, onClick }) {
   const getWeekday = (dateString) => {
     if (!dateString) return '';
@@ -43,6 +45,7 @@ export default function CampaignCard({ campaign, onEdit, onDelete, onClick }) {
                 </div>
               )}
               <h3 className="font-semibold text-base line-clamp-1">{campaign.name}</h3>
+              <BlogStatusBadge status={campaign.blog_status} />
             </div>
             {campaign.provided_service && (
               <p className="text-sm text-slate-600 mt-0.5 line-clamp-1">{campaign.provided_service}</p>

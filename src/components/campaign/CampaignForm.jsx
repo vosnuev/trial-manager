@@ -10,6 +10,7 @@ import { X, Plus, Link as LinkIcon, Loader2, Sparkles, Upload, ExternalLink } fr
 import { base44 } from '@/api/client';
 import { format } from 'date-fns';
 import { ko } from 'date-fns/locale';
+import { localServer } from '@/api/localServer';
 
 const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
 const DEFAULT_PLATFORMS = ['리뷰노트', '디너의 여왕', '강남맛집'];
@@ -86,6 +87,7 @@ export default function CampaignForm({ onSubmit, initialData, onCancel }) {
       contact: '',
     });
     const [keywordInput, setKeywordInput] = useState('');
+    const [extractError, setExtractError] = useState('');
     const [urlInput, setUrlInput] = useState('');
     const [isExtracting, setIsExtracting] = useState(false);
     const [isUploadingImage, setIsUploadingImage] = useState(false);
@@ -245,36 +247,31 @@ export default function CampaignForm({ onSubmit, initialData, onCancel }) {
     if (!urlInput.trim()) return;
 
     setIsExtracting(true);
+    setExtractError('');
 
     try {
-      const response = await fetch('https://talkative-unchaotically-ximena.ngrok-free.dev/webhook-test/09f93cfb-4bb6-4a74-b148-d24d1ca8849e', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'ngrok-skip-browser-warning': 'true'
-        },
-        body: JSON.stringify({ url: urlInput }),
-      });
-
-      if (!response.ok) {
-        throw new Error('연결 실패');
-      }
-
-      const data = await response.json();
-      
+      // 로컬 서버가 로그인된 브라우저로 페이지를 읽고 Claude로 정리한다 (n8n/ngrok 대체)
+      const data = await localServer.importCampaign(urlInput.trim());
       setFormData(prev => ({
         ...prev,
         name: data.name || prev.name,
+        platform: data.platform || prev.platform,
         category: data.category || prev.category,
-        review_deadline: data.deadline || data.review_deadline || prev.review_deadline,
-        provided_service: data.service || data.provided_service || prev.provided_service,
-        visit_address: data.address || data.visit_address || prev.visit_address,
+        review_deadline: data.review_deadline || prev.review_deadline,
+        provided_service: data.provided_service || prev.provided_service,
+        visit_address: data.visit_address || prev.visit_address,
+        contact: data.contact || prev.contact,
+        available_days: data.available_days?.length ? data.available_days : prev.available_days,
+        available_time_start: data.available_time_start || prev.available_time_start,
+        available_time_end: data.available_time_end || prev.available_time_end,
+        keywords: data.keywords?.length ? data.keywords : prev.keywords,
+        campaign_link: data.campaign_link || prev.campaign_link,
       }));
-      
+
       setUrlInput('');
     } catch (error) {
       console.error('에러 발생:', error);
-      alert('데이터 추출 실패: n8n webhook 연결 오류입니다. n8n에서 CORS 헤더를 설정해주세요.');
+      setExtractError(`자동 입력 실패: ${error.message}`);
     } finally {
       setIsExtracting(false);
     }
@@ -320,6 +317,7 @@ export default function CampaignForm({ onSubmit, initialData, onCancel }) {
             )}
           </Button>
         </div>
+        {extractError && <p className="text-sm text-red-600 mt-2">{extractError}</p>}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

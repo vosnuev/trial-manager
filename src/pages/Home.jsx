@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Plus, Calendar, Map, ListTodo, Search } from 'lucide-react';
+import { Plus, Calendar, Map, ListTodo, Search, Link as LinkIcon } from 'lucide-react';
 import { format, parseISO, isSameDay } from 'date-fns';
 import { ko } from 'date-fns/locale';
 
@@ -16,6 +16,8 @@ import CampaignCard from '@/components/campaign/CampaignCard';
 import CampaignDetail from '@/components/campaign/CampaignDetail';
 import MonthlyCalendar from '@/components/schedule/MonthlyCalendar';
 import CampaignMap from '@/components/map/CampaignMap';
+import ImportByLink from '@/components/campaign/ImportByLink';
+import BlogWorkspace from '@/components/blog/BlogWorkspace';
 
 
 const STATIONS = [
@@ -42,6 +44,8 @@ export default function Home() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedDate, setSelectedDate] = useState(null);
   const [selectedCampaign, setSelectedCampaign] = useState(null);
+  const [showImport, setShowImport] = useState(false);
+  const [blogCampaign, setBlogCampaign] = useState(null);
 
 
   const queryClient = useQueryClient();
@@ -73,8 +77,9 @@ export default function Home() {
         const platformB = b.platform || '';
         return platformA.localeCompare(platformB, 'ko');
       } else if (sortBy === 'station') {
-        const stationA = a.nearby_stations?.[0] || '';
-        const stationB = b.nearby_stations?.[0] || '';
+        // nearby_stations 원소는 {text, color} 객체
+        const stationA = a.nearby_stations?.[0]?.text || '';
+        const stationB = b.nearby_stations?.[0]?.text || '';
         return stationA.localeCompare(stationB, 'ko');
       }
       return 0;
@@ -203,14 +208,25 @@ export default function Home() {
 
 
             {activeTab === 'campaigns' && (
-              <Button
-                onClick={() => setShowCampaignForm(true)}
-                className="bg-orange-500 hover:bg-orange-600 w-full sm:w-auto text-sm"
-                size="sm"
-              >
-                <Plus className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
-                체험단 추가
-              </Button>
+              <div className="flex gap-2 w-full sm:w-auto">
+                <Button
+                  onClick={() => setShowImport(true)}
+                  className="bg-orange-500 hover:bg-orange-600 flex-1 sm:flex-none text-sm"
+                  size="sm"
+                >
+                  <LinkIcon className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
+                  링크로 추가
+                </Button>
+                <Button
+                  onClick={() => setShowCampaignForm(true)}
+                  variant="outline"
+                  className="flex-1 sm:flex-none text-sm"
+                  size="sm"
+                >
+                  <Plus className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
+                  직접 입력
+                </Button>
+              </div>
             )}
           </div>
 
@@ -366,6 +382,21 @@ export default function Home() {
           <CampaignDetail
             campaign={selectedCampaign}
             onClose={() => setSelectedCampaign(null)}
+            onOpenBlog={() => { setBlogCampaign(selectedCampaign); setSelectedCampaign(null); }}
+          />
+        )}
+
+        <ImportByLink
+          open={showImport}
+          onOpenChange={setShowImport}
+          onCreated={() => queryClient.invalidateQueries({ queryKey: ['campaigns'] })}
+        />
+
+        {blogCampaign && (
+          <BlogWorkspace
+            campaign={blogCampaign}
+            open={!!blogCampaign}
+            onOpenChange={(v) => !v && setBlogCampaign(null)}
           />
         )}
       </div>
