@@ -67,7 +67,7 @@ def test_single_photo_section_uses_single_layout():
 
 
 def test_video_after_result_before_closing_then_map_link_and_hashtags_last():
-    d = assemble_draft(CAMPAIGN, MEDIA, WRITING)
+    d = assemble_draft(CAMPAIGN, MEDIA, WRITING, include_video=True)  # 영상 원본 첨부는 선택 사항
     t = types(d)
     vi = t.index("video")
     res_text = next(i for i, b in enumerate(d["blocks"]) if b.get("text") == "결과 대만족!!")
@@ -100,3 +100,14 @@ def test_auto_cover_is_not_duplicated_in_body():
     d = assemble_draft(CAMPAIGN, media, WRITING)
     body_files = [f for b in d["blocks"] if b["type"] == "image" for f in b["files"]]
     assert d["cover_image"] not in body_files
+
+
+def test_gif_from_video_goes_into_its_section_and_video_is_not_uploaded():
+    media = [m for m in MEDIA if m["kind"] != "video"] + [
+        {"path": "/clip.gif", "kind": "gif", "section": "process"},
+        {"path": "/clip.mov", "kind": "video", "section": "process"},
+    ]
+    d = assemble_draft(CAMPAIGN, media, WRITING)
+    assert "video" not in types(d)
+    assert {"type": "image", "files": ["/clip.gif"], "layout": "single"} in d["blocks"]
+    assert d["cover_image"] != "/clip.gif"

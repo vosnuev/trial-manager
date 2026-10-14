@@ -66,7 +66,11 @@ export const fileUrl = (cid, name) => (name ? `${BASE}/files/${cid}/${encodeURIC
 export const localServer = {
   health: () => request('/health'),
   importCampaign: (url, onLog) => runJob('/api/import', { url }, onLog),
-  placeInfo: (url, onLog) => runJob('/api/place', { url }, onLog),
+  // 네이버 지도 링크 또는 가게 이름
+  placeInfo: (input, onLog) => {
+    const v = input.trim();
+    return runJob('/api/place', /^https?:\/\//.test(v) ? { url: v } : { query: v }, onLog);
+  },
   listMedia: (cid) => request(`/api/campaigns/${cid}/media`),
   uploadMedia: (cid, files) => {
     const fd = new FormData();

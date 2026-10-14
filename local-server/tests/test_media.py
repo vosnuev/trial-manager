@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 import shutil
 import subprocess
 
@@ -98,3 +99,21 @@ def test_png_with_exif_gps_is_stripped(tmp_path):
     with Image.open(out["path"]) as im2:
         assert GPS_IFD not in im2.getexif()
         assert "exif" not in im2.info
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="ffmpeg 필요")
+def test_video_also_produces_gif_under_size_limit(tmp_path):
+    from app.media import GIF_MAX_BYTES
+    src = tmp_path / "clip.mov"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=size=720x1280:rate=30",
+                    "-t", "15", "-pix_fmt", "yuv420p", str(src)], check=True)
+    out = process_upload(src.read_bytes(), "clip.mov", tmp_path / "out")
+    assert out["kind"] == "video"
+    gif = tmp_path / "out" / out["gif"]
+    assert gif.suffix == ".gif" and gif.stat().st_size <= GIF_MAX_BYTES
+    with Image.open(gif) as im:
+        assert im.format == "GIF" and im.n_frames > 1
+        assert max(im.size) <= 720
+        # 길이 상한(초) 안의 프레임 수만
+        assert im.n_frames <= 12 * 10 + 1
+    assert Path(out["path"]).stem == gif.stem  # 영상과 GIF는 같은 이름으로 짝지어진다

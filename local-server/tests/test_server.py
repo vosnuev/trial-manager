@@ -86,3 +86,37 @@ def test_db_endpoint_without_key_gives_400(client, monkeypatch):
     monkeypatch.delenv("SUPABASE_SECRET_KEY", raising=False)
     r = client.get("/api/db/campaigns", headers=H)
     assert r.status_code == 400 and "SUPABASE_SECRET_KEY" in r.json()["detail"]
+
+
+@pytest.mark.skipif(not __import__("shutil").which("ffmpeg"), reason="ffmpeg 필요")
+def test_video_upload_lists_once_with_gif_and_delete_removes_both(client, tmp_path):
+    import subprocess
+    src = tmp_path / "v.mp4"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=size=64x64:rate=10",
+                    "-t", "1", "-pix_fmt", "yuv420p", str(src)], check=True)
+    r = client.post("/api/campaigns/c1/media", headers=H, files=[("files", ("v.mp4", src.read_bytes(), "video/mp4"))])
+    item = r.json()["items"][0]
+    assert item["kind"] == "video" and item["gif"].endswith(".gif")
+    listed = client.get("/api/campaigns/c1/media", headers=H).json()["items"]
+    assert len(listed) == 1 and listed[0]["gif"] == item["gif"]
+    assert client.get(f"/files/c1/{item['gif']}", headers=H).status_code == 200
+    client.delete(f"/api/campaigns/c1/media/{item['name']}", headers=H)
+    assert not list((tmp_path / "c1" / "media").iterdir())
+
+
+def test_place_rejects_non_naver_url(client):
+    r = client.post("/api/place", headers=H, json={"url": "https://reviewnote.cloud/gongjeong/v1/image.webp?x=1"})
+    assert r.status_code == 400 and "네이버 지도" in r.json()["detail"]
+
+
+def test_place_requires_url_or_query(client):
+    assert client.post("/api/place", headers=H, json={}).status_code == 400
+
+
+def test_naver_map_url_helpers():
+    from app.browser import is_naver_map_url, place_id_from
+    assert is_naver_map_url("https://naver.me/abc")
+    assert is_naver_map_url("https://m.place.naver.com/hairshop/1572585911/home")
+    assert not is_naver_map_url("https://evil-naver.me.com/x")
+    assert place_id_from("https://m.place.naver.com/hairshop/1572585911/home") == "1572585911"
+    assert place_id_from("https://map.naver.com/p/entry/place/1572585911") == "1572585911"

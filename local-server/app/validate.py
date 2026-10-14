@@ -60,7 +60,8 @@ def validate(draft: dict, mission: dict) -> dict:
                        "detail": "첨부됨" if has_map else "지도 없음"})
 
     if mission.get("video_required"):
-        has_video = any(b.get("type") == "video" for b in blocks)
+        has_video = any(b.get("type") == "video" for b in blocks) or any(
+            str(f).lower().endswith(".gif") for f in files)  # 미션의 "동영상 or GIF"
         checks.append({"key": "video", "label": "동영상/GIF", "ok": has_video,
                        "detail": "첨부됨" if has_video else "동영상 없음"})
 

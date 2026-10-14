@@ -25,16 +25,21 @@ def _norm_tag(t: str) -> str:
     return t.strip().lstrip("#").replace(" ", "")
 
 
-def assemble_draft(campaign: dict, media: list[dict], writing: dict) -> dict:
+def assemble_draft(campaign: dict, media: list[dict], writing: dict, include_video: bool = False) -> dict:
     images: dict[str, list[str]] = {}
     videos: list[str] = []
     cover = None
+    gifs: set[str] = set()
     for m in media:
         sec = m.get("section") or "etc"
         if m.get("kind") == "video":
-            videos.append(m["path"])
+            # 영상 원본은 올리지 않는다. 짝인 GIF(kind=gif)가 본문에 들어간다
+            if include_video:
+                videos.append(m["path"])
             continue
-        if sec == "cover":
+        if m.get("kind") == "gif":
+            gifs.add(m["path"])
+        if sec == "cover" and m.get("kind") != "gif":
             cover = cover or m["path"]
             continue
         if sec not in SECTION_ORDER:
@@ -43,17 +48,22 @@ def assemble_draft(campaign: dict, media: list[dict], writing: dict) -> dict:
 
     if not cover:
         for sec in SECTION_ORDER:
-            if images.get(sec):
-                cover = images[sec].pop(0)  # 같은 사진이 커버·본문에 두 번 들어가지 않게
+            stills = [f for f in images.get(sec, []) if f not in gifs]  # 움짤은 커버로 쓰지 않는다
+            if stills:
+                cover = stills[0]
+                images[sec].remove(cover)  # 같은 사진이 커버·본문에 두 번 들어가지 않게
                 break
 
     texts = writing.get("sections") or {}
     blocks: list[dict] = []
     for sec in SECTION_ORDER:
         files = images.get(sec) or []
-        if files:
-            layout = "collage" if sec in COLLAGE_SECTIONS and len(files) > 1 else "single"
-            blocks.append({"type": "image", "files": files, "layout": layout})
+        stills = [f for f in files if f not in gifs]
+        if stills:
+            layout = "collage" if sec in COLLAGE_SECTIONS and len(stills) > 1 else "single"
+            blocks.append({"type": "image", "files": stills, "layout": layout})
+        for g in (f for f in files if f in gifs):  # 움짤은 콜라주에 섞지 않고 한 장씩
+            blocks.append({"type": "image", "files": [g], "layout": "single"})
         text = (texts.get(sec) or "").strip()
         if text:
             blocks.append({"type": "text", "text": text})

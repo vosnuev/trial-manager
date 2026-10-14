@@ -4,10 +4,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Loader2, Upload, Trash2, Check, X, Sparkles, Send, Save, MapPin, ImagePlus } from 'lucide-react';
+import { Loader2, Trash2, Check, X, Sparkles, Send, Save, MapPin, ImagePlus } from 'lucide-react';
 import { base44 } from '@/api/client';
 import { localServer, fileUrl } from '@/api/localServer';
 import BlogStatusBadge from './BlogStatusBadge';
+import DropZone from './DropZone';
 
 const SECTIONS = [
   ['cover', '커버(대표)'], ['exterior', '외관'], ['interior', '내부'], ['detail', '메뉴·상담'],
@@ -40,7 +41,6 @@ export default function BlogWorkspace({ campaign: initial, open, onOpenChange })
   const [log, setLog] = useState([]);
   const [error, setError] = useState('');
   const [discRaw, setDiscRaw] = useState('');
-  const fileInput = useRef(null);
   const bannerInput = useRef(null);
 
   useEffect(() => { setLocal(initial); }, [initial]);
@@ -105,24 +105,29 @@ export default function BlogWorkspace({ campaign: initial, open, onOpenChange })
   });
 
   // 2. 가게 정보
-  const [placeUrl, setPlaceUrl] = useState(c?.naver_place_url || '');
+  // 기본값은 가게 이름 → 이름으로 네이버 지도에서 자동으로 찾는다
+  const [placeUrl, setPlaceUrl] = useState(c?.naver_place_url || c?.name || '');
   const fetchPlace = guard('place', async () => {
-    const info = await localServer.placeInfo(placeUrl.trim(), setLog);
-    await save({ naver_place_url: placeUrl.trim(), place_info: info });
+    const info = await localServer.placeInfo(placeUrl, setLog);
+    await save({ naver_place_url: info.naver_place_url, place_info: info });
+    setPlaceUrl(info.naver_place_url || placeUrl);
   });
 
   // 3. 사진·영상
-  const upload = guard('upload', async (files) => {
+  const uploadWith = (label) => guard(label, async (files) => {
     const r = await localServer.uploadMedia(c.id, files);
     if (r.errors?.length) setError(r.errors.join('\n'));
     setMedia((m) => [...m, ...r.items]);
-    if (c.blog_status === '미작성' || !c.blog_status) await save({});
+    if ((cRef.current.blog_status || '미작성') === '미작성') await save({});
   });
+  const uploadPhotos = uploadWith('upload-photo');
+  const uploadVideos = uploadWith('upload-video');
+
   const setSection = (name, sec) => {
     setLocal((prev) => ({ ...prev, media_sections: { ...(prev.media_sections || {}), [name]: sec } }));
     save((cur) => ({ media_sections: { ...(cur.media_sections || {}), [name]: sec } }));
   };
-  const removeMedia = guard('upload', async (name) => {
+  const removeMedia = guard('remove', async (name) => {
     await localServer.deleteMedia(c.id, name);
     setMedia((m) => m.filter((x) => x.name !== name));
     await save((cur) => {
@@ -147,7 +152,7 @@ export default function BlogWorkspace({ campaign: initial, open, onOpenChange })
       mission,
       place_info: place ? JSON.stringify(place) : '',
       impressions,
-      media: media.map((m) => ({ name: m.name, section: sections[m.name] || 'etc' })),
+      media: media.map((m) => ({ name: m.name, section: sections[m.name] || (m.kind === 'video' ? 'process' : 'etc') })),
       disclosure: { image: disclosure.image, text: disclosure.text || DEFAULT_DISCLOSURE(c.platform) },
     }, setLog);
     await save({ draft: { ...result.draft, version: Date.now() }, validation: result.validation, blog_status: '작성완료' });
@@ -184,8 +189,23 @@ export default function BlogWorkspace({ campaign: initial, open, onOpenChange })
   });
 
   if (!c) return null;
-  const photoCount = media.filter((m) => m.kind === 'image').length;
-  const videoCount = media.length - photoCount;
+  const photos = media.filter((m) => m.kind === 'image');
+  const videos = media.filter((m) => m.kind === 'video');
+  const photoCount = photos.length;
+
+  const tile = (m, previewName, isVideo) => (
+    <div key={m.name} className="relative group">
+      <img src={fileUrl(c.id, previewName)} alt="" className="w-full aspect-square object-cover rounded" loading="lazy" />
+      {isVideo && <span className="absolute bottom-7 left-1 text-[10px] bg-black/60 text-white px-1 rounded">GIF</span>}
+      <button className="absolute top-1 right-1 bg-black/60 rounded p-0.5 sm:opacity-0 group-hover:opacity-100"
+        onClick={() => removeMedia(m.name)} title="삭제"><Trash2 className="w-3 h-3 text-white" /></button>
+      <select className="w-full text-[11px] border rounded mt-1" value={sections[m.name] || (isVideo ? 'process' : 'etc')}
+        onChange={(e) => setSection(m.name, e.target.value)}>
+        {SECTIONS.filter(([k]) => !(isVideo && k === 'cover')).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+      </select>
+    </div>
+  );
+
 
   return (
     <Dialog open={open} onOpenChange={(v) => !busy && onOpenChange(v)}>
@@ -226,52 +246,46 @@ export default function BlogWorkspace({ campaign: initial, open, onOpenChange })
             </div>
           </Step>
 
-          <Step n={2} title="네이버 지도 가게 정보" done={!!c.place_info}>
+          <Step n={2} title="네이버 지도 가게 정보" done={!!c.place_info?.summary}>
             <div className="flex gap-2">
-              <Input placeholder="네이버 지도 가게 링크 (naver.me/... 또는 map.naver.com/...)" value={placeUrl}
+              <Input placeholder="가게 이름 또는 네이버 지도 링크" value={placeUrl}
                 onChange={(e) => setPlaceUrl(e.target.value)} />
               <Button size="sm" variant="outline" disabled={!placeUrl.trim() || !!busy} onClick={fetchPlace}>
-                {busy === 'place' ? <Loader2 className="w-3 h-3 animate-spin" /> : <MapPin className="w-3 h-3" />}<span className="ml-1">가져오기</span>
+                {busy === 'place' ? <Loader2 className="w-3 h-3 animate-spin" /> : <MapPin className="w-3 h-3" />}<span className="ml-1">찾아오기</span>
               </Button>
             </div>
-            {c.place_info && (
+            <p className="text-[11px] text-slate-500">가게 이름만 넣어도 네이버 지도에서 찾아와요. 공정위 배너 주소는 ①에 넣어 주세요.</p>
+            {c.place_info?.summary && (
               <p className="text-xs text-slate-600 whitespace-pre-line bg-slate-50 rounded p-2">{c.place_info.summary}</p>
             )}
           </Step>
 
-          <Step n={3} title={`사진·영상 (사진 ${photoCount}장 / 영상 ${videoCount}개)`}
+          <Step n={3} title={`사진 (${photoCount}장 / 미션 ${mission.min_photos ?? '-'}장)`}
             done={photoCount >= (mission.min_photos || 1)}>
-            <Button size="sm" variant="outline" disabled={!!busy} onClick={() => fileInput.current?.click()}>
-              {busy === 'upload' ? <Loader2 className="w-3 h-3 animate-spin mr-1" /> : <Upload className="w-3 h-3 mr-1" />}
-              사진앱에서 고르기
-            </Button>
-            <input ref={fileInput} type="file" accept="image/*,video/*" multiple hidden
-              onChange={(e) => { if (e.target.files.length) upload(e.target.files); e.target.value = ''; }} />
-            <p className="text-[11px] text-slate-500">위치정보(GPS)는 자동으로 지워져요. 사진마다 들어갈 위치(섹션)를 골라 주세요.</p>
+            <DropZone accept="image/*" busy={busy === 'upload-photo'} onFiles={uploadPhotos}
+              label="사진을 끌어다 놓거나 눌러서 고르기" hint="사진앱 체험단 앨범에서 여러 장 한 번에 · 위치정보(GPS) 자동 삭제" />
+            {photos.length > 0 && <p className="text-[11px] text-slate-500">사진마다 들어갈 위치(섹션)를 골라 주세요. '커버'는 대표 사진이에요.</p>}
             <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
-              {media.map((m) => (
-                <div key={m.name} className="relative group">
-                  {m.kind === 'video'
-                    ? <video src={fileUrl(c.id, m.name)} className="w-full aspect-square object-cover rounded" muted />
-                    : <img src={fileUrl(c.id, m.name)} alt="" className="w-full aspect-square object-cover rounded" loading="lazy" />}
-                  <button className="absolute top-1 right-1 bg-black/60 rounded p-0.5 opacity-0 group-hover:opacity-100"
-                    onClick={() => removeMedia(m.name)} title="삭제"><Trash2 className="w-3 h-3 text-white" /></button>
-                  <select className="w-full text-[11px] border rounded mt-1" value={sections[m.name] || 'etc'}
-                    onChange={(e) => setSection(m.name, e.target.value)}>
-                    {SECTIONS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
-                  </select>
-                </div>
-              ))}
+              {photos.map((m) => tile(m, m.name, false))}
             </div>
           </Step>
 
-          <Step n={4} title="느낀 점 (자세할수록 좋아요)" done={impressions.trim().length > 50}>
+          <Step n={4} title={`영상 → GIF (${videos.length}개)`} done={!mission.video_required || videos.some((v) => v.gif)}>
+            <DropZone accept="video/*" busy={busy === 'upload-video'} onFiles={uploadVideos}
+              label="영상을 끌어다 놓거나 눌러서 고르기"
+              hint={`앞부분 최대 10초를 GIF로 바꿔서 블로그에 넣어요 (영상 원본은 올리지 않음) · 1개당 30초~1분`} />
+            <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+              {videos.map((m) => (m.gif ? tile(m, m.gif, true) : null))}
+            </div>
+          </Step>
+
+          <Step n={5} title="느낀 점 (자세할수록 좋아요)" done={impressions.trim().length > 50}>
             <Textarea rows={6} value={impressions} onChange={(e) => setImpressions(e.target.value)}
               onBlur={() => save({ impressions })}
               placeholder="예) 방문 이유, 상담 과정, 시술/메뉴, 결과, 분위기, 아쉬운 점…" />
           </Step>
 
-          <Step n={5} title="초안 만들기" done={!!draft}>
+          <Step n={6} title="초안 만들기" done={!!draft}>
             <div className="flex flex-wrap items-center gap-2">
               <select className="text-sm border rounded px-2 py-1" value={category}
                 onChange={(e) => save({ blog_category: e.target.value })}>
@@ -331,7 +345,7 @@ export default function BlogWorkspace({ campaign: initial, open, onOpenChange })
             )}
           </Step>
 
-          <Step n={6} title="네이버에 올리기" done={c.blog_status === '발행완료'}>
+          <Step n={7} title="네이버에 올리기" done={c.blog_status === '발행완료'}>
             {c.blog_url && <a href={c.blog_url} target="_blank" rel="noreferrer" className="text-sm text-blue-600 underline">{c.blog_url}</a>}
             <div className="flex gap-2">
               <Button size="sm" variant="outline" disabled={!draft || !!busy} onClick={() => publish(false)}>

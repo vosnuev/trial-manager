@@ -66,8 +66,21 @@ def _safe_file(directory: Path, name: str) -> Path:
     return path
 
 
+VIDEO_SUFFIX = {".mp4", ".mov", ".m4v"}
+
+
 def _kind(path: Path) -> str:
-    return "video" if path.suffix.lower() in {".mp4", ".mov", ".m4v"} else "image"
+    return "video" if path.suffix.lower() in VIDEO_SUFFIX else "image"
+
+
+def _gif_of(video: Path) -> Path | None:
+    g = video.with_suffix(".gif")
+    return g if g.is_file() else None
+
+
+def _is_video_gif(path: Path) -> bool:
+    """영상에서 만든 GIF인지 (같은 이름의 영상이 있으면)."""
+    return path.suffix.lower() == ".gif" and any(path.with_suffix(s).is_file() for s in VIDEO_SUFFIX)
 
 
 # ---------- job ----------
@@ -147,17 +160,37 @@ async def import_campaign(body: UrlIn):
     return {"job": _start_job("import", work)}
 
 
+class PlaceIn(BaseModel):
+    url: str | None = None     # 네이버 지도 링크
+    query: str | None = None   # 또는 가게 이름
+
+
 @app.post("/api/place", dependencies=[Depends(require_token)])
-async def place_info(body: UrlIn):
-    url = _http_url(body.url)
+async def place_info(body: PlaceIn):
+    from .browser import find_place, is_naver_map_url, place_id_from
+    url = (body.url or "").strip()
+    query = (body.query or "").strip()
+    if url and not is_naver_map_url(_http_url(url)):
+        raise HTTPException(400, "네이버 지도 링크가 아니에요. naver.me / map.naver.com 링크나 가게 이름을 넣어 주세요.")
+    if not url and not query:
+        raise HTTPException(400, "네이버 지도 링크나 가게 이름을 넣어 주세요.")
 
     async def work(log):
         from .extract import summarize_place
-        log("네이버 지도 읽는 중")
-        page = await fetch_page(url)
+        target = url
+        if not target:
+            log(f"네이버 지도에서 '{query}' 찾는 중")
+            pid = await find_place(query)
+            if not pid:
+                raise RuntimeError(f"네이버 지도에서 '{query}'를 찾지 못했어요. 지도 링크를 직접 넣어 주세요.")
+            target = f"https://m.place.naver.com/place/{pid}/home"
+        log("가게 정보 읽는 중")
+        page = await fetch_page(target)
+        pid = place_id_from(page["final_url"]) or place_id_from(target)
         log("가게 정보 정리 중 (Claude)")
         info = await asyncio.to_thread(summarize_place, page["text"])
-        info["naver_place_url"] = url
+        # 블로그 링크 카드용 정식 주소
+        info["naver_place_url"] = f"https://map.naver.com/p/entry/place/{pid}" if pid else (url or target)
         return info
 
     return {"job": _start_job("place", work)}
@@ -165,14 +198,20 @@ async def place_info(body: UrlIn):
 
 # ---------- 사진·영상 ----------
 def _item(cid: str, path: Path) -> dict:
-    return {"name": path.name, "kind": _kind(path), "url": f"/files/{cid}/{path.name}"}
+    item = {"name": path.name, "kind": _kind(path), "url": f"/files/{cid}/{path.name}"}
+    if item["kind"] == "video":
+        g = _gif_of(path)
+        item["gif"] = g.name if g else None
+    return item
 
 
 @app.get("/api/campaigns/{cid}/media", dependencies=[Depends(require_token)])
 def list_media(cid: str):
     d = _media_dir(cid)
     items = sorted(d.iterdir(), key=lambda p: p.stat().st_mtime) if d.exists() else []
-    return {"items": [_item(cid, p) for p in items if p.is_file() and not p.name.startswith(".")]}
+    # 영상에서 만든 GIF는 영상 항목에 붙여서 보여준다 (따로 나열하지 않음)
+    return {"items": [_item(cid, p) for p in items
+                      if p.is_file() and not p.name.startswith(".") and not _is_video_gif(p)]}
 
 
 @app.post("/api/campaigns/{cid}/media", dependencies=[Depends(require_token)])
@@ -190,7 +229,10 @@ async def upload_media(cid: str, files: list[UploadFile] = File(...)):
 
 @app.delete("/api/campaigns/{cid}/media/{name}", dependencies=[Depends(require_token)])
 def delete_media(cid: str, name: str):
-    _safe_file(_media_dir(cid), name).unlink()
+    path = _safe_file(_media_dir(cid), name)
+    if _kind(path) == "video" and _gif_of(path):
+        _gif_of(path).unlink()
+    path.unlink()
     return {"ok": True}
 
 
@@ -258,7 +300,10 @@ def _resolve_media(cid: str, media: list[dict]) -> list[dict]:
     out = []
     for m in media:
         p = _safe_file(d, m["name"])
-        out.append({"path": str(p), "kind": _kind(p), "section": m.get("section") or "etc"})
+        sec = m.get("section") or "etc"
+        out.append({"path": str(p), "kind": _kind(p), "section": sec})
+        if _kind(p) == "video" and _gif_of(p):
+            out.append({"path": str(_gif_of(p)), "kind": "gif", "section": sec})
     return out
 
 

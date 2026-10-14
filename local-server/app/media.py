@@ -19,6 +19,11 @@ try:  # 아이폰 HEIC 지원
 except ImportError:  # pragma: no cover
     pass
 
+GIF_MAX_BYTES = int(9.5 * 1024 * 1024)  # 블로그 업로드가 무겁지 않게 10MB 아래로
+GIF_MAX_SECONDS = 10
+# (가로/세로 중 긴 쪽 px, fps) — 용량을 넘으면 다음 단계로 줄인다
+GIF_STEPS = [(540, 12), (480, 12), (400, 10), (320, 10), (270, 8)]
+
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp", ".heic", ".heif", ".gif"}
 VIDEO_EXT = {".mp4", ".mov", ".m4v"}
 
@@ -90,4 +95,22 @@ def _process_video(data: bytes, ext: str, base: Path) -> dict:
         raise MediaError("영상 처리 시간 초과 (10분)") from e
     finally:
         raw.unlink(missing_ok=True)
-    return {"kind": "video", "path": str(out), "name": out.name}
+    gif = make_gif(out, out.with_suffix(".gif"))
+    return {"kind": "video", "path": str(out), "name": out.name, "gif": gif.name}
+
+
+def make_gif(video: Path, gif: Path) -> Path:
+    """영상 앞부분(최대 GIF_MAX_SECONDS초)을 GIF로 만든다. 용량 상한을 넘으면 크기·fps를 줄여 다시 만든다."""
+    for size, fps in GIF_STEPS:
+        vf = (f"fps={fps},scale='if(gt(iw,ih),{size},-2)':'if(gt(iw,ih),-2,{size})':flags=lanczos,"
+              "split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4")
+        try:
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-t", str(GIF_MAX_SECONDS), "-i", str(video),
+                            "-vf", vf, "-loop", "0", str(gif)], check=True, capture_output=True, timeout=300)
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as e:
+            gif.unlink(missing_ok=True)
+            raise MediaError(f"GIF 변환 실패: {e}") from e
+        if gif.stat().st_size <= GIF_MAX_BYTES:
+            return gif
+    gif.unlink(missing_ok=True)
+    raise MediaError("GIF가 너무 커서 만들 수 없어요. 더 짧은 영상을 올려 주세요.")

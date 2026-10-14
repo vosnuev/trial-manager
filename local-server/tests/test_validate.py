@@ -102,3 +102,11 @@ def test_photos_counted_by_unique_file():
     d = make_draft(cover_image="/1.jpg")  # 커버가 본문 사진과 같은 파일
     c = check(validate(d, MISSION), "photos")
     assert c["ok"] is False and "2장" in c["detail"]
+
+
+def test_gif_counts_as_video_mission():
+    d = make_draft(blocks=[{"type": "text", "text": "발산미용실이자 마곡미용실 찾다가 다녀왔어요 정말 만족스러웠답니다"},
+                           {"type": "image", "files": ["/1.jpg", "/2.jpg"]},
+                           {"type": "image", "files": ["/clip.gif"]}])
+    c = check(validate(d, MISSION), "video")
+    assert c["ok"] is True
