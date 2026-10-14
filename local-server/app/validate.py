@@ -25,15 +25,29 @@ def validate(draft: dict, mission: dict) -> dict:
     prose = " ".join(_prose(t) for t in _body_texts(draft))
     title = draft.get("title") or ""
 
-    keywords = mission.get("keywords") or []
+    keywords = [k.lstrip("#") for k in mission.get("keywords") or []]
     if keywords:
         # 체험단 미션의 키워드는 본문 기준이다 (제목·해시태그만으로는 미달)
-        missing = [k for k in keywords if k not in prose]
+        need = max(int(mission.get("keyword_body_min") or 1), 1)
+        short = [(k, prose.count(k)) for k in keywords if prose.count(k) < need]
         checks.append({
-            "key": "keywords", "label": "키워드",
-            "ok": not missing,
-            "detail": "모두 포함" if not missing else "빠진 키워드: " + ", ".join(missing),
+            "key": "keywords", "label": f"키워드 (본문 {need}회 이상)",
+            "ok": not short,
+            "detail": "모두 충족" if not short else "부족: " + ", ".join(f"{k} {n}/{need}" for k, n in short),
         })
+        if mission.get("keyword_title_min"):
+            in_title = [k for k in keywords if k in title]
+            checks.append({"key": "keyword_title", "label": "제목에 키워드", "ok": bool(in_title),
+                           "detail": ", ".join(in_title) if in_title else "제목에 키워드가 없음"})
+
+    required_tags = [t.lstrip("#").replace(" ", "") for t in mission.get("required_hashtags") or []]
+    if required_tags:
+        have = {t.lstrip("#") for t in draft.get("tags") or []}
+        body_all = " ".join(_body_texts(draft))
+        have |= {m.lstrip("#") for m in HASHTAG.findall(body_all)}
+        missing_tags = [t for t in required_tags if t not in have]
+        checks.append({"key": "hashtags", "label": "필수 해시태그", "ok": not missing_tags,
+                       "detail": "모두 포함" if not missing_tags else "빠진 태그: " + ", ".join(missing_tags)})
 
     min_photos = mission.get("min_photos") or 0
     files = {f for b in blocks if b.get("type") == "image" for f in b.get("files", [])}

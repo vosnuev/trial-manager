@@ -17,6 +17,7 @@ import CampaignDetail from '@/components/campaign/CampaignDetail';
 import MonthlyCalendar from '@/components/schedule/MonthlyCalendar';
 import CampaignMap from '@/components/map/CampaignMap';
 import ImportByLink from '@/components/campaign/ImportByLink';
+import SiteLogin from '@/components/campaign/SiteLogin';
 import BlogWorkspace from '@/components/blog/BlogWorkspace';
 
 
@@ -45,6 +46,7 @@ export default function Home() {
   const [selectedDate, setSelectedDate] = useState(null);
   const [selectedCampaign, setSelectedCampaign] = useState(null);
   const [showImport, setShowImport] = useState(false);
+  const [showLogin, setShowLogin] = useState(false);
   const [blogCampaign, setBlogCampaign] = useState(null);
 
 
@@ -226,6 +228,9 @@ export default function Home() {
                   <Plus className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
                   직접 입력
                 </Button>
+                <Button onClick={() => setShowLogin(true)} variant="ghost" size="sm" className="text-sm">
+                  사이트 로그인
+                </Button>
               </div>
             )}
           </div>
@@ -385,6 +390,8 @@ export default function Home() {
             onOpenBlog={() => { setBlogCampaign(selectedCampaign); setSelectedCampaign(null); }}
           />
         )}
+
+        <SiteLogin open={showLogin} onOpenChange={setShowLogin} />
 
         <ImportByLink
           open={showImport}

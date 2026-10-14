@@ -56,6 +56,9 @@ def assemble_draft(campaign: dict, media: list[dict], writing: dict, include_vid
 
     texts = writing.get("sections") or {}
     blocks: list[dict] = []
+    # 가게 인스타그램·홈페이지 링크는 본문 맨 앞(지도·정보 줄 바로 아래)에
+    for url in campaign.get("extra_links") or []:
+        blocks.append({"type": "oglink", "url": url})
     for sec in SECTION_ORDER:
         files = images.get(sec) or []
         stills = [f for f in files if f not in gifs]
@@ -71,7 +74,11 @@ def assemble_draft(campaign: dict, media: list[dict], writing: dict, include_vid
             for v in videos:
                 blocks.append({"type": "video", "file": v, "title": campaign.get("name", "")[:40]})
 
-    tags = [_norm_tag(t) for t in writing.get("hashtags") or [] if _norm_tag(t)]
+    tags: list[str] = []
+    for t in list(campaign.get("required_hashtags") or []) + list(writing.get("hashtags") or []):
+        t = _norm_tag(t)
+        if t and t not in tags:  # 체험단 필수 해시태그가 먼저, 중복 없이
+            tags.append(t)
     if campaign.get("naver_place_url"):
         blocks.append({"type": "oglink", "url": campaign["naver_place_url"]})
     if tags:
@@ -115,7 +122,10 @@ def build_prompt(campaign: dict, mission: dict, place_info: str, impressions: st
 {json.dumps(campaign, ensure_ascii=False)}
 
 [미션 — 반드시 지키기]
-- 필수 키워드: {", ".join(mission.get("keywords") or [])} (각각 본문 문장 속에 2회 이상 자연스럽게)
+- 필수 키워드: {", ".join(mission.get("keywords") or [])} (각각 본문 문장 속에 {max(int(mission.get("keyword_body_min") or 2), 2)}회 이상 자연스럽게, 상단·중단·하단에 고르게)
+- 제목에 필수 키워드 중 1개 이상 포함
+- 필수 해시태그(그대로 hashtags에 포함): {", ".join(mission.get("required_hashtags") or []) or "없음"}
+- 본문에 꼭 들어가야 할 내용: {"; ".join(mission.get("must_include") or []) or "없음"}
 - 본문 글자 수: 공백 제외 {max(mission.get("min_chars") or 0, 1500)}자 이상
 - 기타 가이드: {mission.get("guide_notes") or "없음"}
 

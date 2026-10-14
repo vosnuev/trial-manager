@@ -65,6 +65,8 @@ export const fileUrl = (cid, name) => (name ? `${BASE}/files/${cid}/${encodeURIC
 
 export const localServer = {
   health: () => request('/health'),
+  loginSites: () => request('/api/login-sites'),
+  openLoginWindow: (sites, onLog) => runJob('/api/login-window', { sites }, onLog),
   importCampaign: (url, onLog) => runJob('/api/import', { url }, onLog),
   // 네이버 지도 링크 또는 가게 이름
   placeInfo: (input, onLog) => {

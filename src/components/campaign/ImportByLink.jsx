@@ -35,7 +35,7 @@ export default function ImportByLink({ open, onOpenChange, onCreated }) {
         same_day_reservation: !!d.same_day_reservation,
         visit_deadline: d.visit_deadline,
         review_deadline: d.review_deadline,
-        keywords: d.keywords || [],
+        keywords: (d.keywords || []).map((k) => k.replace(/^#/, '').trim()).filter(Boolean),
         mission: d.mission || {},
         campaign_link: d.campaign_link,
         guide_raw: d.guide_raw,
@@ -68,7 +68,7 @@ export default function ImportByLink({ open, onOpenChange, onCreated }) {
           <DialogTitle>링크로 체험단 추가</DialogTitle>
         </DialogHeader>
         <div className="space-y-3">
-          <p className="text-sm text-slate-500">리뷰노트·디너의여왕 등 당첨된 체험단 링크를 붙여넣으세요.</p>
+          <p className="text-sm text-slate-500">리뷰노트·디너의여왕·포포몬·레뷰·강남맛집 등 당첨된 체험단 링크를 붙여넣으세요. 로그인이 필요하다고 나오면 상단의 "사이트 로그인"을 먼저 해 주세요.</p>
           <Input placeholder="https://www.reviewnote.co.kr/campaigns/..." value={url}
             onChange={(e) => setUrl(e.target.value)} disabled={busy} />
           <Button onClick={run} disabled={busy || !url.trim()} className="w-full bg-orange-500 hover:bg-orange-600">

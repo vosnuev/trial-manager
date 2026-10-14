@@ -120,3 +120,9 @@ def test_naver_map_url_helpers():
     assert not is_naver_map_url("https://evil-naver.me.com/x")
     assert place_id_from("https://m.place.naver.com/hairshop/1572585911/home") == "1572585911"
     assert place_id_from("https://map.naver.com/p/entry/place/1572585911") == "1572585911"
+
+
+def test_login_sites_listed_and_unknown_rejected(client):
+    names = [s["key"] for s in client.get("/api/login-sites", headers=H).json()]
+    assert {"naver", "reviewnote", "popomon", "revu", "gangnam"} <= set(names)
+    assert client.post("/api/login-window", headers=H, json={"sites": ["evil"]}).status_code == 400

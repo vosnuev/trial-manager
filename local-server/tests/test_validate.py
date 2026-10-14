@@ -110,3 +110,37 @@ def test_gif_counts_as_video_mission():
                            {"type": "image", "files": ["/clip.gif"]}])
     c = check(validate(d, MISSION), "video")
     assert c["ok"] is True
+
+
+POPOMON = {
+    "keywords": ["대림맛집", "영등포맛집"],
+    "keyword_title_min": 1,
+    "keyword_body_min": 3,
+    "required_hashtags": ["고기싸롱대림썬프라자점", "#주차편한"],
+    "min_photos": 0, "min_chars": 0,
+}
+
+
+def popo_draft(body, title="대림맛집 고기싸롱 후기", tags=None):
+    return {"title": title, "blocks": [{"type": "text", "text": body}], "tags": tags or []}
+
+
+def test_keyword_body_count_enforced():
+    r = validate(popo_draft("대림맛집 대림맛집 영등포맛집 영등포맛집 영등포맛집", tags=["고기싸롱대림썬프라자점", "주차편한"]), POPOMON)
+    c = check(r, "keywords")
+    assert c["ok"] is False and "대림맛집 2/3" in c["detail"]
+
+
+def test_keyword_title_required():
+    body = "대림맛집 " * 3 + "영등포맛집 " * 3
+    r = validate(popo_draft(body, title="고기싸롱 후기", tags=["고기싸롱대림썬프라자점", "주차편한"]), POPOMON)
+    assert check(r, "keyword_title")["ok"] is False
+    r2 = validate(popo_draft(body, tags=["고기싸롱대림썬프라자점", "주차편한"]), POPOMON)
+    assert check(r2, "keyword_title")["ok"] is True and check(r2, "keywords")["ok"] is True
+
+
+def test_required_hashtags_checked_in_tags_or_body():
+    body = "대림맛집 " * 3 + "영등포맛집 " * 3 + "\n#주차편한"
+    r = validate(popo_draft(body, tags=[]), POPOMON)
+    c = check(r, "hashtags")
+    assert c["ok"] is False and "고기싸롱대림썬프라자점" in c["detail"] and "주차편한" not in c["detail"]

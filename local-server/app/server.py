@@ -84,7 +84,7 @@ def _is_video_gif(path: Path) -> bool:
 
 
 # ---------- job ----------
-JOB_TIMEOUT = {"import": 240, "place": 240, "draft": 480, "publish": 1800}
+JOB_TIMEOUT = {"login": 1260, "import": 240, "place": 240, "draft": 480, "publish": 1800}
 TASKS: set[asyncio.Task] = set()  # 이벤트 루프는 태스크를 약참조만 하므로 직접 붙잡아 둔다
 
 
@@ -189,11 +189,32 @@ async def place_info(body: PlaceIn):
         pid = place_id_from(page["final_url"]) or place_id_from(target)
         log("가게 정보 정리 중 (Claude)")
         info = await asyncio.to_thread(summarize_place, page["text"])
+        from .extract import store_links
+        info["links"] = store_links(page["text"], page.get("links", []))
         # 블로그 링크 카드용 정식 주소
         info["naver_place_url"] = f"https://map.naver.com/p/entry/place/{pid}" if pid else (url or target)
         return info
 
     return {"job": _start_job("place", work)}
+
+
+class LoginIn(BaseModel):
+    sites: list[str]
+
+
+@app.get("/api/login-sites", dependencies=[Depends(require_token)])
+def login_sites():
+    from .browser import LOGIN_SITES
+    return [{"key": k, "name": v[0]} for k, v in LOGIN_SITES.items()]
+
+
+@app.post("/api/login-window", dependencies=[Depends(require_token)])
+async def login_window(body: LoginIn):
+    from .browser import LOGIN_SITES, open_login_window
+    sites = [s for s in body.sites if s in LOGIN_SITES]
+    if not sites:
+        raise HTTPException(400, "사이트를 골라 주세요")
+    return {"job": _start_job("login", lambda log: open_login_window(sites, log))}
 
 
 # ---------- 사진·영상 ----------

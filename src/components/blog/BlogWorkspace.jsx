@@ -50,6 +50,8 @@ export default function BlogWorkspace({ campaign: initial, open, onOpenChange })
   }, [open, c?.id]);
 
   const mission = useMemo(() => ({ ...(c?.mission || {}), keywords: c?.keywords || [] }), [c]);
+  const storeLinks = c?.place_info?.links || [];
+  const excludedLinks = c?.place_info?.excluded_links || [];
   const sections = c?.media_sections || {};
   const disclosure = c?.disclosure || {};
   const draft = c?.draft;
@@ -148,6 +150,8 @@ export default function BlogWorkspace({ campaign: initial, open, onOpenChange })
         name: c.name, platform: c.platform, provided_service: c.provided_service,
         visit_address: c.visit_address, keywords: c.keywords, category: c.category,
         place_query: place?.name || c.name, naver_place_url: c.naver_place_url, blog_category: category,
+        required_hashtags: mission.required_hashtags || [],
+        extra_links: storeLinks.map((l) => l.url).filter((u) => !excludedLinks.includes(u)),
       },
       mission,
       place_info: place ? JSON.stringify(place) : '',
@@ -216,10 +220,18 @@ export default function BlogWorkspace({ campaign: initial, open, onOpenChange })
           </DialogTitle>
         </DialogHeader>
 
-        {c.review_deadline && (
-          <p className="text-xs text-slate-500">리뷰 마감 {c.review_deadline} · 미션: 사진 {mission.min_photos ?? '-'}장 ·
-            {' '}{mission.min_chars ?? '-'}자 · 키워드 {mission.keywords.join(', ') || '-'}</p>
-        )}
+        <div className="text-xs text-slate-500 space-y-0.5">
+          <p>리뷰 마감 {c.review_deadline || '-'} · 사진 {mission.min_photos ?? '-'}장 · {mission.min_chars ?? '-'}자 ·
+            {' '}키워드 {mission.keywords.join(', ') || '-'}
+            {mission.keyword_body_min ? ` (본문 ${mission.keyword_body_min}회↑${mission.keyword_title_min ? ', 제목 포함' : ''})` : ''}</p>
+          {mission.required_hashtags?.length > 0 && <p>필수 해시태그: {mission.required_hashtags.map((t) => `#${t.replace(/^#/, '')}`).join(' ')}</p>}
+          {mission.must_include?.length > 0 && (
+            <details><summary className="cursor-pointer">꼭 넣을 내용 {mission.must_include.length}개</summary>
+              <ul className="list-disc pl-4">{mission.must_include.map((m, i) => <li key={i}>{m}</li>)}</ul>
+            </details>
+          )}
+          {mission.receipt_review && <p className="text-amber-700">영수증 리뷰도 따로 남겨야 하는 캠페인이에요.</p>}
+        </div>
 
         <div className="space-y-3">
           <Step n={1} title="공정위 표시 (글 맨 위)" done={!!(disclosure.image || disclosure.text)}>
@@ -257,6 +269,23 @@ export default function BlogWorkspace({ campaign: initial, open, onOpenChange })
             <p className="text-[11px] text-slate-500">가게 이름만 넣어도 네이버 지도에서 찾아와요. 공정위 배너 주소는 ①에 넣어 주세요.</p>
             {c.place_info?.summary && (
               <p className="text-xs text-slate-600 whitespace-pre-line bg-slate-50 rounded p-2">{c.place_info.summary}</p>
+            )}
+            {storeLinks.length > 0 && (
+              <div className="space-y-1">
+                <p className="text-xs text-slate-600">가게 링크 — 체크하면 블로그 초반(지도 아래)에 링크 카드로 넣어요</p>
+                {storeLinks.map((l) => (
+                  <label key={l.url} className="flex items-center gap-2 text-xs">
+                    <input type="checkbox" checked={!excludedLinks.includes(l.url)}
+                      onChange={(e) => save((cur) => {
+                        const ex = cur.place_info?.excluded_links || [];
+                        const next = e.target.checked ? ex.filter((u) => u !== l.url) : [...ex, l.url];
+                        return { place_info: { ...cur.place_info, excluded_links: next } };
+                      })} />
+                    <span className="font-medium">{l.label}</span>
+                    <a href={l.url} target="_blank" rel="noreferrer" className="text-blue-600 underline truncate">{l.url}</a>
+                  </label>
+                ))}
+              </div>
             )}
           </Step>
 

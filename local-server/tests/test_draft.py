@@ -111,3 +111,16 @@ def test_gif_from_video_goes_into_its_section_and_video_is_not_uploaded():
     assert "video" not in types(d)
     assert {"type": "image", "files": ["/clip.gif"], "layout": "single"} in d["blocks"]
     assert d["cover_image"] != "/clip.gif"
+
+
+def test_required_hashtags_merged_first_and_deduped():
+    camp = {**CAMPAIGN, "required_hashtags": ["#필수태그", "발산미용실"]}
+    d = assemble_draft(camp, MEDIA, WRITING)
+    assert d["tags"][:2] == ["필수태그", "발산미용실"]
+    assert d["tags"].count("발산미용실") == 1
+
+
+def test_store_links_placed_at_start_of_body():
+    camp = {**CAMPAIGN, "extra_links": ["https://www.instagram.com/gradihair"]}
+    d = assemble_draft(camp, MEDIA, WRITING)
+    assert d["blocks"][0] == {"type": "oglink", "url": "https://www.instagram.com/gradihair"}

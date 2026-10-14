@@ -41,8 +41,10 @@ async def fetch_page(url: str) -> dict:
                         pass
             images = await page.eval_on_selector_all(
                 "img", "els => [...new Set(els.map(e => e.currentSrc || e.src).filter(Boolean))]")
+            links = await page.eval_on_selector_all(
+                "a[href^='http']", "els => [...new Set(els.map(e => e.href))]")
             return {"final_url": page.url, "title": await page.title(),
-                    "text": "\n".join(texts), "images": images}
+                    "text": "\n".join(texts), "images": images, "links": links}
         finally:
             await ctx.close()
 
@@ -77,5 +79,38 @@ async def find_place(query: str) -> str | None:
                 if pid:
                     return pid
             return None
+        finally:
+            await ctx.close()
+
+
+LOGIN_SITES = {
+    "naver": ("네이버", "https://nid.naver.com/nidlogin.login"),
+    "reviewnote": ("리뷰노트", "https://www.reviewnote.co.kr/sns/login"),
+    "dinnerqueen": ("디너의여왕", "https://dinnerqueen.net/login/form_new"),
+    "popomon": ("포포몬", "https://popomon.com/"),
+    "revu": ("레뷰", "https://www.revu.net/"),
+    "gangnam": ("강남맛집", "https://xn--939au0g4vj8sq.net/"),
+}
+
+
+async def open_login_window(sites: list[str], log, max_minutes: int = 20):
+    """맥 화면에 로그인 전용 크롬 창을 띄운다. 사용자가 직접 로그인하고 탭을 모두 닫으면 끝난다."""
+    async with BROWSER_LOCK, async_playwright() as p:
+        ctx = await p.chromium.launch_persistent_context(
+            str(PROFILE_DIR), channel="chrome", headless=False, locale="ko-KR",
+            viewport={"width": 1280, "height": 900})
+        try:
+            first = True
+            for key in sites:
+                name, url = LOGIN_SITES[key]
+                page = ctx.pages[0] if first and ctx.pages else await ctx.new_page()
+                first = False
+                await page.goto(url)
+            log("맥 화면의 크롬 창에서 로그인한 뒤 탭을 모두 닫아 주세요")
+            for _ in range(max_minutes * 60):
+                if not ctx.pages:
+                    break
+                await asyncio.sleep(1)
+            log("로그인 창 닫힘 — 저장 완료")
         finally:
             await ctx.close()
