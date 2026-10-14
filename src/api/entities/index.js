@@ -7,25 +7,17 @@
  *   await entities.BlockedTime.create({ ... });
  */
 
-import * as Campaign from './campaigns';
-import * as BlockedTime from './blockedTimes';
+import Campaign from './campaigns';
+import BlockedTime from './blockedTimes';
 
 export const entities = {
   Campaign,
   BlockedTime,
 };
 
-// base44.client.apps.users.create — Supabase Auth 사용 권장
-// OAuth 콜백, 사용자 초대 등은 Supabase Auth의 admin API 사용
+// 로그인 없는 1인용 앱: 사용자 정보는 고정
 export const users = {
-  /**
-   * 사용자 정보 조회
-   */
   async me() {
-    const { data, error } = await import('../supabaseClient').then(({ supabase }) =>
-      supabase.auth.getUser()
-    );
-    if (error) throw error;
-    return data?.user;
+    return { id: 'local', email: 'local' };
   },
 };

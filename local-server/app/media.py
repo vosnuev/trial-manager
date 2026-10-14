@@ -6,6 +6,7 @@
 import re
 import shutil
 import subprocess
+import tempfile
 import uuid
 from io import BytesIO
 from pathlib import Path
@@ -55,6 +56,7 @@ def _process_image(data: bytes, ext: str, base: Path) -> dict:
         im = ImageOps.exif_transpose(im)
     except Exception as e:
         raise MediaError(f"이미지를 열 수 없음: {e}") from e
+    im.info.clear()  # exif·xmp 등 메타데이터를 명시적으로 비운다
     keep_png = ext == ".png" or im.mode in ("RGBA", "LA", "P") and ext != ".heic"
     if keep_png:
         path = base.with_suffix(".png")
@@ -66,11 +68,14 @@ def _process_image(data: bytes, ext: str, base: Path) -> dict:
 
 
 def _process_video(data: bytes, ext: str, base: Path) -> dict:
-    raw = base.with_name(base.name + "_raw").with_suffix(ext)
-    out = base.with_suffix(ext)
-    raw.write_bytes(data)
+    # ffmpeg 확인을 먼저 한다: 없으면 위치정보가 남은 원본을 어디에도 쓰지 않는다
     if not shutil.which("ffmpeg"):
         raise MediaError("영상 위치정보를 지우려면 ffmpeg가 필요합니다 (brew install ffmpeg)")
+    out = base.with_suffix(ext)
+    # 원본은 media 폴더 밖 임시 파일에 둔다 (목록에 노출되지 않게)
+    with tempfile.NamedTemporaryFile(suffix=ext, delete=False) as tmp:
+        tmp.write(data)
+        raw = Path(tmp.name)
     try:
         subprocess.run(
             ["ffmpeg", "-y", "-loglevel", "error", "-i", str(raw),
@@ -78,7 +83,11 @@ def _process_video(data: bytes, ext: str, base: Path) -> dict:
              "-c", "copy", "-movflags", "+faststart", str(out)],
             check=True, capture_output=True, timeout=600)
     except subprocess.CalledProcessError as e:
+        out.unlink(missing_ok=True)
         raise MediaError(f"영상 처리 실패: {e.stderr.decode(errors='ignore')[:200]}") from e
+    except subprocess.TimeoutExpired as e:
+        out.unlink(missing_ok=True)
+        raise MediaError("영상 처리 시간 초과 (10분)") from e
     finally:
         raw.unlink(missing_ok=True)
     return {"kind": "video", "path": str(out), "name": out.name}

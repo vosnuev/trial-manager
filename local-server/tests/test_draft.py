@@ -93,3 +93,10 @@ def test_unknown_section_photos_go_to_etc_before_closing():
 
 def test_section_order_constant():
     assert SECTION_ORDER[0] == "exterior" and SECTION_ORDER[-1] == "closing"
+
+
+def test_auto_cover_is_not_duplicated_in_body():
+    media = [m for m in MEDIA if m["section"] != "cover"]
+    d = assemble_draft(CAMPAIGN, media, WRITING)
+    body_files = [f for b in d["blocks"] if b["type"] == "image" for f in b["files"]]
+    assert d["cover_image"] not in body_files

@@ -1,8 +1,8 @@
 """체험단 미션(가이드) 검사기.
 
 draft(naver_publisher와 같은 형식)가 체험단 미션을 지키는지 항목별로 확인한다.
-- 키워드: 제목이나 본문 문장에 쓰였는지 본다. 해시태그만으로는 인정하지 않는다.
-- 사진: 커버 + 본문 사진을 센다. 공정위 배너는 세지 않는다.
+- 키워드: 본문 문장에 쓰였는지 본다. 제목·해시태그만으로는 인정하지 않는다.
+- 사진: 커버 + 본문 사진을 고유 파일 기준으로 센다. 공정위 배너는 세지 않는다.
 - 글자 수: 본문 텍스트의 공백 제외 글자 수. 해시태그 줄은 뺀다.
 """
 import re
@@ -27,7 +27,8 @@ def validate(draft: dict, mission: dict) -> dict:
 
     keywords = mission.get("keywords") or []
     if keywords:
-        missing = [k for k in keywords if k not in title and k not in prose]
+        # 체험단 미션의 키워드는 본문 기준이다 (제목·해시태그만으로는 미달)
+        missing = [k for k in keywords if k not in prose]
         checks.append({
             "key": "keywords", "label": "키워드",
             "ok": not missing,
@@ -35,8 +36,10 @@ def validate(draft: dict, mission: dict) -> dict:
         })
 
     min_photos = mission.get("min_photos") or 0
-    photos = sum(len(b.get("files", [])) for b in blocks if b.get("type") == "image")
-    photos += 1 if draft.get("cover_image") else 0
+    files = {f for b in blocks if b.get("type") == "image" for f in b.get("files", [])}
+    if draft.get("cover_image"):
+        files.add(draft["cover_image"])
+    photos = len(files)  # 같은 사진을 두 번 세지 않는다
     checks.append({
         "key": "photos", "label": "사진 수",
         "ok": photos >= min_photos,

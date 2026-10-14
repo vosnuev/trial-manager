@@ -77,3 +77,24 @@ def test_video_location_metadata_removed(tmp_path):
                            capture_output=True, text=True, check=True)
     tags = json.loads(probe.stdout)["format"].get("tags", {})
     assert not any("location" in k.lower() for k in tags)
+
+
+def test_video_without_ffmpeg_leaves_no_files(tmp_path, monkeypatch):
+    import app.media as media
+    monkeypatch.setattr(media.shutil, "which", lambda _: None)
+    out_dir = tmp_path / "out"
+    with pytest.raises(MediaError):
+        process_upload(b"fake video bytes", "IMG_0001.MOV", out_dir)
+    assert not out_dir.exists() or list(out_dir.iterdir()) == []
+
+
+def test_png_with_exif_gps_is_stripped(tmp_path):
+    src = tmp_path / "gps.png"
+    im = Image.new("RGBA", (10, 10), (0, 0, 0, 255))
+    exif = Image.Exif()
+    exif.get_ifd(GPS_IFD)[2] = (37.0, 33.0, 10.0)
+    im.save(src, exif=exif.tobytes())
+    out = process_upload(src.read_bytes(), src.name, tmp_path / "out")
+    with Image.open(out["path"]) as im2:
+        assert GPS_IFD not in im2.getexif()
+        assert "exif" not in im2.info

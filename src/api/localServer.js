@@ -3,10 +3,14 @@
  * Vite 개발 서버가 /local-api → 127.0.0.1:8787 로 넘겨준다 (아이폰도 같은 경로).
  */
 const BASE = '/local-api';
-const TOKEN = import.meta.env.VITE_TRIAL_LOCAL_TOKEN || '';
+// 토큰은 브라우저에 두지 않는다. Vite 프록시가 맥 쪽에서 X-Trial-Token 헤더를 붙인다.
+
+export async function localRequest(path, opts) {
+  return request(path, opts);
+}
 
 async function request(path, { method = 'GET', json, body } = {}) {
-  const headers = { 'X-Trial-Token': TOKEN };
+  const headers = {};
   if (json !== undefined) headers['Content-Type'] = 'application/json';
   let res;
   try {
@@ -26,13 +30,28 @@ async function request(path, { method = 'GET', json, body } = {}) {
   return res.json();
 }
 
-/** job을 끝날 때까지 기다린다. onLog로 진행 메시지를 받는다. */
-export async function waitJob(jobId, onLog, intervalMs = 1500) {
+/**
+ * job이 끝날 때까지 기다린다. onLog로 진행 메시지를 받는다.
+ * 잠깐 연결이 끊겨도(아이폰 네트워크 등) 몇 번 다시 묻고, 전체 대기 시간 상한을 둔다.
+ * 서버의 job은 계속 돌아가므로 여기서 실패해도 '실패'라고 단정하지 않는다.
+ */
+export async function waitJob(jobId, onLog, intervalMs = 1500, maxWaitMs = 35 * 60 * 1000) {
+  const started = Date.now();
+  let misses = 0;
   for (;;) {
-    const job = await request(`/api/jobs/${jobId}`);
-    onLog?.(job.log);
-    if (job.status === 'done') return job.result;
-    if (job.status === 'error') throw new Error(job.error);
+    let job;
+    try {
+      job = await request(`/api/jobs/${jobId}`);
+      misses = 0;
+    } catch (e) {
+      if (++misses > 5) throw new Error(`진행 상황을 확인할 수 없어요 (${e.message}). 작업은 맥에서 계속 진행 중일 수 있어요.`);
+    }
+    if (job) {
+      onLog?.(job.log);
+      if (job.status === 'done') return job.result;
+      if (job.status === 'error') throw new Error(job.error);
+    }
+    if (Date.now() - started > maxWaitMs) throw new Error('작업이 너무 오래 걸려요. 맥에서 상태를 확인해 주세요.');
     await new Promise((r) => setTimeout(r, intervalMs));
   }
 }
@@ -42,8 +61,7 @@ async function runJob(path, json, onLog) {
   return waitJob(job, onLog);
 }
 
-export const fileUrl = (cid, name) =>
-  name ? `${BASE}/files/${cid}/${encodeURIComponent(name)}?token=${encodeURIComponent(TOKEN)}` : null;
+export const fileUrl = (cid, name) => (name ? `${BASE}/files/${cid}/${encodeURIComponent(name)}` : null);
 
 export const localServer = {
   health: () => request('/health'),

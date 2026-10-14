@@ -44,7 +44,7 @@ def assemble_draft(campaign: dict, media: list[dict], writing: dict) -> dict:
     if not cover:
         for sec in SECTION_ORDER:
             if images.get(sec):
-                cover = images[sec][0]
+                cover = images[sec].pop(0)  # 같은 사진이 커버·본문에 두 번 들어가지 않게
                 break
 
     texts = writing.get("sections") or {}

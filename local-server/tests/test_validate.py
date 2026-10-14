@@ -18,7 +18,7 @@ def make_draft(**over):
         "info_line": "🅿️ 주차 가능",
         "disclosure": {"image": "/b.png", "text": "협찬 받아 작성"},
         "blocks": [
-            {"type": "text", "text": "마곡미용실 찾다가 다녀왔어요 정말 만족스러웠답니다 다음에도 또 방문할게요"},
+            {"type": "text", "text": "발산미용실이자 마곡미용실 찾다가 다녀왔어요 정말 만족스러웠답니다 다음에도 또 방문할게요"},
             {"type": "image", "files": ["/1.jpg", "/2.jpg"]},
             {"type": "video", "file": "/v.mp4"},
         ],
@@ -93,5 +93,12 @@ def test_hashtag_line_not_counted_as_keyword_usage_or_chars():
                            {"type": "image", "files": ["/1.jpg", "/2.jpg"]},
                            {"type": "video", "file": "/v.mp4"}])
     r = validate(d, MISSION)
-    # 제목에 발산미용실이 있으므로 그건 통과, 마곡미용실은 해시태그에만 있음 → 본문 사용 아님
+    # 해시태그·제목에만 있는 키워드는 본문 사용으로 치지 않는다
     assert "마곡미용실" in check(r, "keywords")["detail"]
+    assert "발산미용실" in check(r, "keywords")["detail"]
+
+
+def test_photos_counted_by_unique_file():
+    d = make_draft(cover_image="/1.jpg")  # 커버가 본문 사진과 같은 파일
+    c = check(validate(d, MISSION), "photos")
+    assert c["ok"] is False and "2장" in c["detail"]

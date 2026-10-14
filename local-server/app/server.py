@@ -7,14 +7,16 @@ from __future__ import annotations
 
 import asyncio
 import datetime as dt
+import json
 import mimetypes
 import re
+import time
 import uuid
 from pathlib import Path
 from typing import Any
 
 import httpx
-from fastapi import Depends, FastAPI, File, Header, HTTPException, Query, UploadFile
+from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
@@ -69,20 +71,36 @@ def _kind(path: Path) -> str:
 
 
 # ---------- job ----------
-def _start_job(kind: str, coro) -> str:
+JOB_TIMEOUT = {"import": 240, "place": 240, "draft": 480, "publish": 1800}
+TASKS: set[asyncio.Task] = set()  # 이벤트 루프는 태스크를 약참조만 하므로 직접 붙잡아 둔다
+
+
+def _gc_jobs(max_age_s: int = 6 * 3600):
+    now = time.time()
+    for jid in [j for j, v in JOBS.items() if v["status"] != "running" and now - v["created"] > max_age_s]:
+        JOBS.pop(jid, None)
+
+
+def _start_job(kind: str, coro, extra: dict | None = None) -> str:
+    _gc_jobs()
     jid = uuid.uuid4().hex[:12]
-    JOBS[jid] = {"id": jid, "kind": kind, "status": "running", "log": [], "result": None, "error": None}
+    JOBS[jid] = {"id": jid, "kind": kind, "status": "running", "log": [], "result": None,
+                 "error": None, "created": time.time(), **(extra or {})}
 
     async def runner():
         try:
-            JOBS[jid]["result"] = await coro(JOBS[jid]["log"].append)
+            JOBS[jid]["result"] = await asyncio.wait_for(coro(JOBS[jid]["log"].append), JOB_TIMEOUT.get(kind, 600))
             JOBS[jid]["status"] = "done"
+        except asyncio.TimeoutError:
+            JOBS[jid].update(status="error", error=f"시간 초과 ({JOB_TIMEOUT.get(kind)}초)")
         except LoginRequired as e:
             JOBS[jid].update(status="error", error=f"{e} — 로그인 창에서 다시 로그인해 주세요")
         except Exception as e:  # 웹앱에 그대로 보여준다
             JOBS[jid].update(status="error", error=f"{type(e).__name__}: {e}")
 
-    asyncio.get_running_loop().create_task(runner())
+    task = asyncio.get_running_loop().create_task(runner())
+    TASKS.add(task)
+    task.add_done_callback(TASKS.discard)
     return jid
 
 
@@ -165,7 +183,7 @@ async def upload_media(cid: str, files: list[UploadFile] = File(...)):
         try:
             res = await asyncio.to_thread(process_upload, await f.read(), f.filename or "file", d)
             out.append(_item(cid, Path(res["path"])))
-        except MediaError as e:
+        except Exception as e:  # 한 파일 실패가 나머지 결과를 잃게 하지 않는다
             errors.append(f"{f.filename}: {e}")
     return {"items": out, "errors": errors}
 
@@ -176,9 +194,9 @@ def delete_media(cid: str, name: str):
     return {"ok": True}
 
 
-@app.get("/files/{cid}/{name}")
-def serve_file(cid: str, name: str, token: str | None = Query(default=None)):
-    _check_token(token)  # <img src>는 헤더를 못 보내서 쿼리 토큰
+@app.get("/files/{cid}/{name}", dependencies=[Depends(require_token)])
+def serve_file(cid: str, name: str):
+    # <img src>는 헤더를 못 보내지만, Vite 프록시가 서버 쪽에서 토큰 헤더를 붙여 준다
     base = _campaign_dir(cid)
     for sub in ("media", "disclosure"):
         d = base / sub
@@ -200,13 +218,18 @@ async def set_disclosure(cid: str, body: DisclosureIn):
     parsed = parse_disclosure(body.raw)
     result = {"text": parsed["text"], "link": parsed["link"], "image": None}
     if parsed["image_url"]:
-        async with httpx.AsyncClient(timeout=20, follow_redirects=True) as c:
-            r = await c.get(parsed["image_url"])
-            r.raise_for_status()
-        ext = {"image/png": ".png", "image/webp": ".webp", "image/gif": ".gif"}.get(
-            r.headers.get("content-type", "").split(";")[0], ".jpg")
-        res = await asyncio.to_thread(process_upload, r.content, "banner" + ext, _campaign_dir(cid) / "disclosure")
-        result["image"] = Path(res["path"]).name
+        try:
+            async with httpx.AsyncClient(timeout=20, follow_redirects=True) as c:
+                r = await c.get(parsed["image_url"])
+                r.raise_for_status()
+            if len(r.content) > 5 * 1024 * 1024:
+                raise MediaError("배너 이미지가 5MB를 넘습니다")
+            ext = {"image/png": ".png", "image/webp": ".webp", "image/gif": ".gif"}.get(
+                r.headers.get("content-type", "").split(";")[0], ".jpg")
+            res = await asyncio.to_thread(process_upload, r.content, "banner" + ext, _campaign_dir(cid) / "disclosure")
+            result["image"] = Path(res["path"]).name
+        except (httpx.HTTPError, MediaError) as e:
+            raise HTTPException(400, f"배너 이미지를 가져오지 못했어요: {e}")
     return result
 
 
@@ -316,8 +339,21 @@ class PublishIn(BaseModel):
     publish: bool = False
 
 
+def _publish_marker(cid: str) -> Path:
+    return _campaign_dir(cid) / "published.json"
+
+
 @app.post("/api/campaigns/{cid}/publish", dependencies=[Depends(require_token)])
 async def publish(cid: str, body: PublishIn):
+    # 같은 캠페인의 발행 작업은 하나만 (맥·아이폰 동시 클릭, 재시도로 인한 중복 발행 방지)
+    for j in JOBS.values():
+        if j["kind"] == "publish" and j.get("cid") == cid and j["status"] == "running":
+            return {"job": j["id"], "already_running": True}
+    marker = _publish_marker(cid)
+    if body.publish and marker.exists():
+        info = json.loads(marker.read_text())
+        raise HTTPException(409, f"이미 발행했거나 발행 여부가 불확실한 글이에요: {info.get('url') or info.get('note')}. "
+                                 "블로그에서 확인한 뒤 다시 발행하려면 이 파일을 지워 주세요: " + str(marker))
     draft = _to_paths(cid, body.draft)
 
     async def work(log):
@@ -325,8 +361,55 @@ async def publish(cid: str, body: PublishIn):
         async with BROWSER_LOCK:
             res = await run(draft, publish=body.publish, log_sink=log,
                             shot_dir=_campaign_dir(cid) / "logs")
+        if body.publish and (res.published or res.publish_clicked):
+            marker.parent.mkdir(parents=True, exist_ok=True)
+            marker.write_text(json.dumps({"url": res.url, "at": time.time(),
+                                          "note": None if res.published else "발행 버튼 클릭 후 확인 실패"}))
         if not res.ok:
+            if res.publish_clicked:
+                raise RuntimeError("발행 버튼은 눌렸지만 완료를 확인하지 못했어요. 중복 발행을 막기 위해 다시 시도하지 말고 "
+                                   f"블로그에서 직접 확인해 주세요. ({res.error})")
             raise RuntimeError(res.error or "발행 실패")
         return {"published": res.published, "url": res.url}
 
-    return {"job": _start_job("publish", work)}
+    return {"job": _start_job("publish", work, {"cid": cid})}
+
+
+# ---------- DB (로그인 없이: 서버가 비밀 키로 접근) ----------
+def _db_call(fn, *args):
+    from . import db
+    try:
+        return fn(*args)
+    except db.DBError as e:
+        raise HTTPException(404 if str(e) == "없음" else 400, str(e))
+
+
+@app.get("/api/db/{table}", dependencies=[Depends(require_token)])
+def db_list(table: str):
+    from . import db
+    return _db_call(db.list_rows, table)
+
+
+@app.get("/api/db/{table}/{row_id}", dependencies=[Depends(require_token)])
+def db_get(table: str, row_id: str):
+    from . import db
+    return _db_call(db.get_row, table, row_id)
+
+
+@app.post("/api/db/{table}", dependencies=[Depends(require_token)])
+def db_create(table: str, data: dict):
+    from . import db
+    return _db_call(db.create_row, table, data)
+
+
+@app.patch("/api/db/{table}/{row_id}", dependencies=[Depends(require_token)])
+def db_update(table: str, row_id: str, data: dict):
+    from . import db
+    return _db_call(db.update_row, table, row_id, data)
+
+
+@app.delete("/api/db/{table}/{row_id}", dependencies=[Depends(require_token)])
+def db_delete(table: str, row_id: str):
+    from . import db
+    _db_call(db.delete_row, table, row_id)
+    return {"ok": True}

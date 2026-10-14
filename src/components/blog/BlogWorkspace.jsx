@@ -43,7 +43,7 @@ export default function BlogWorkspace({ campaign: initial, open, onOpenChange })
   const fileInput = useRef(null);
   const bannerInput = useRef(null);
 
-  useEffect(() => { setC(initial); }, [initial]);
+  useEffect(() => { setLocal(initial); }, [initial]);
   useEffect(() => {
     if (!open || !c?.id) return;
     localServer.listMedia(c.id).then((r) => setMedia(r.items)).catch((e) => setError(e.message));
@@ -55,13 +55,31 @@ export default function BlogWorkspace({ campaign: initial, open, onOpenChange })
   const draft = c?.draft;
   const validation = c?.validation;
 
-  const save = async (patch) => {
-    const next = { ...patch };
-    if ((c.blog_status || '미작성') === '미작성' && !('blog_status' in patch)) next.blog_status = '작성중';
-    const updated = await base44.entities.Campaign.update(c.id, next);
-    setC(updated);
-    qc.invalidateQueries({ queryKey: ['campaigns'] });
-    return updated;
+  // 저장은 한 줄로 세워서 순서대로 처리한다. 앞 저장이 끝나기 전에 다음 변경이 와도
+  // 항상 '최신 상태(cRef)' 위에 덮어써서 수정 내용이 사라지지 않게 한다.
+  const cRef = useRef(initial);
+  const queue = useRef(Promise.resolve());
+  const setLocal = (updater) => {
+    setC((prev) => {
+      const next = typeof updater === 'function' ? updater(prev) : updater;
+      cRef.current = next;
+      return next;
+    });
+  };
+  const save = (patchOrFn) => {
+    const run = async () => {
+      const cur = cRef.current;
+      const patch = typeof patchOrFn === 'function' ? patchOrFn(cur) : patchOrFn;
+      const next = { ...patch };
+      if ((cur.blog_status || '미작성') === '미작성' && !('blog_status' in patch)) next.blog_status = '작성중';
+      const updated = await base44.entities.Campaign.update(cur.id, next);
+      setLocal((prev) => ({ ...prev, ...updated }));
+      qc.invalidateQueries({ queryKey: ['campaigns'] });
+      return updated;
+    };
+    const p = queue.current.then(run, run);
+    queue.current = p.catch((e) => setError(`저장 실패: ${e.message}`));
+    return p;
   };
 
   const guard = (label, fn) => async (...args) => {
@@ -74,13 +92,16 @@ export default function BlogWorkspace({ campaign: initial, open, onOpenChange })
   // 1. 공정위
   const applyDisclosureRaw = guard('disclosure', async () => {
     const d = await localServer.setDisclosure(c.id, discRaw);
-    await save({ disclosure: { ...disclosure, ...d, image: d.image || disclosure.image,
-      text: d.text || disclosure.text || DEFAULT_DISCLOSURE(c.platform) } });
+    await save((cur) => {
+      const prev = cur.disclosure || {};
+      return { disclosure: { ...prev, ...d, image: d.image || prev.image,
+        text: d.text || prev.text || DEFAULT_DISCLOSURE(cur.platform) } };
+    });
     setDiscRaw('');
   });
   const uploadBanner = guard('disclosure', async (file) => {
     const d = await localServer.uploadDisclosureImage(c.id, file);
-    await save({ disclosure: { ...disclosure, image: d.image } });
+    await save((cur) => ({ disclosure: { ...(cur.disclosure || {}), image: d.image } }));
   });
 
   // 2. 가게 정보
@@ -97,12 +118,17 @@ export default function BlogWorkspace({ campaign: initial, open, onOpenChange })
     setMedia((m) => [...m, ...r.items]);
     if (c.blog_status === '미작성' || !c.blog_status) await save({});
   });
-  const setSection = (name, sec) => save({ media_sections: { ...sections, [name]: sec } });
+  const setSection = (name, sec) => {
+    setLocal((prev) => ({ ...prev, media_sections: { ...(prev.media_sections || {}), [name]: sec } }));
+    save((cur) => ({ media_sections: { ...(cur.media_sections || {}), [name]: sec } }));
+  };
   const removeMedia = guard('upload', async (name) => {
     await localServer.deleteMedia(c.id, name);
     setMedia((m) => m.filter((x) => x.name !== name));
-    const { [name]: _, ...rest } = sections;
-    await save({ media_sections: rest });
+    await save((cur) => {
+      const { [name]: _removed, ...rest } = cur.media_sections || {};
+      return { media_sections: rest };
+    });
   });
 
   // 4~6. 초안
@@ -124,22 +150,32 @@ export default function BlogWorkspace({ campaign: initial, open, onOpenChange })
       media: media.map((m) => ({ name: m.name, section: sections[m.name] || 'etc' })),
       disclosure: { image: disclosure.image, text: disclosure.text || DEFAULT_DISCLOSURE(c.platform) },
     }, setLog);
-    await save({ draft: result.draft, validation: result.validation, blog_status: '작성완료' });
+    await save({ draft: { ...result.draft, version: Date.now() }, validation: result.validation, blog_status: '작성완료' });
   });
 
-  const editDraft = async (patch) => {
-    const nextDraft = { ...draft, ...patch };
-    const v = await localServer.validate(nextDraft, mission);
-    await save({ draft: nextDraft, validation: v });
-  };
-  const editBlockText = (i, text) => {
-    const blocks = draft.blocks.map((b, j) => (j === i ? { ...b, text } : b));
-    return editDraft({ blocks });
-  };
+  // 초안 수정: 화면은 즉시 바꾸고(setLocal), 저장·재검사는 칸을 벗어날 때(onBlur) 한다
+  const changeDraftLocal = (patch) =>
+    setLocal((prev) => ({ ...prev, draft: { ...prev.draft, ...patch } }));
+  const persistDraft = () =>
+    save(async (cur) => ({ draft: cur.draft, validation: await localServer.validate(cur.draft, mission) }));
+  const editDraft = (patch) => { changeDraftLocal(patch); return persistDraft(); };
+  const changeBlockText = (i, text) =>
+    setLocal((prev) => ({
+      ...prev,
+      draft: { ...prev.draft, blocks: prev.draft.blocks.map((b, j) => (j === i ? { ...b, text } : b)) },
+    }));
 
   const publish = guard('publish', async (really) => {
     if (really && !window.confirm('네이버 블로그에 실제로 발행할까요?')) return;
-    const r = await localServer.publish(c.id, draft, really, setLog);
+    await queue.current; // 진행 중인 저장(마지막 문단 수정 등)이 끝난 뒤의 최신 초안으로 올린다
+    const cur = cRef.current;
+    // 초안을 만든 뒤 바꾼 공정위 배너·문구도 반영한다
+    const disc = cur.disclosure || {};
+    const finalDraft = {
+      ...cur.draft,
+      disclosure: { image: disc.image ?? cur.draft.disclosure?.image, text: disc.text || cur.draft.disclosure?.text },
+    };
+    const r = await localServer.publish(cur.id, finalDraft, really, setLog);
     if (r.published) {
       await save({ blog_status: '발행완료', blog_url: r.url, published_at: new Date().toISOString() });
     } else {
@@ -173,8 +209,8 @@ export default function BlogWorkspace({ campaign: initial, open, onOpenChange })
               ) : <div className="h-14 w-24 border rounded text-[11px] text-slate-400 flex items-center justify-center">배너 없음</div>}
               <div className="flex-1 space-y-1">
                 <Input value={disclosure.text ?? DEFAULT_DISCLOSURE(c.platform)}
-                  onChange={(e) => setC({ ...c, disclosure: { ...disclosure, text: e.target.value } })}
-                  onBlur={(e) => save({ disclosure: { ...disclosure, text: e.target.value } })} />
+                  onChange={(e) => setLocal((prev) => ({ ...prev, disclosure: { ...(prev.disclosure || {}), text: e.target.value } }))}
+                  onBlur={() => save((cur) => ({ disclosure: { ...(cur.disclosure || {}), text: cur.disclosure?.text ?? DEFAULT_DISCLOSURE(cur.platform) } }))} />
                 <p className="text-[11px] text-slate-500">배너가 작아도 이 문구가 함께 들어가서 "눈에 띄게" 기준을 맞춰요.</p>
               </div>
             </div>
@@ -251,8 +287,8 @@ export default function BlogWorkspace({ campaign: initial, open, onOpenChange })
               <div className="space-y-2">
                 <div className="space-y-1">
                   <label className="text-xs text-slate-500">제목</label>
-                  <Input value={draft.title} onChange={(e) => setC({ ...c, draft: { ...draft, title: e.target.value } })}
-                    onBlur={(e) => editDraft({ title: e.target.value })} />
+                  <Input value={draft.title} onChange={(e) => changeDraftLocal({ title: e.target.value })}
+                    onBlur={persistDraft} />
                   {draft.title_alt && (
                     <button className="text-xs text-blue-600 underline" onClick={() => editDraft({ title: draft.title_alt, title_alt: draft.title })}>
                       홈판형 제목으로 바꾸기: {draft.title_alt}
@@ -274,10 +310,11 @@ export default function BlogWorkspace({ campaign: initial, open, onOpenChange })
                   {draft.cover_image && <img src={fileUrl(c.id, draft.cover_image)} alt="커버" className="h-24 rounded" />}
                   <p className="text-xs text-slate-500">[지도] {draft.place_query} · [정보] {draft.info_line}</p>
                   {draft.blocks.map((b, i) => (
-                    <div key={i}>
+                    <div key={`${draft.version || 0}-${i}`}>
                       {b.type === 'text' && (
-                        <Textarea rows={Math.min(8, b.text.split('\n').length + 1)} defaultValue={b.text}
-                          onBlur={(e) => e.target.value !== b.text && editBlockText(i, e.target.value)} className="text-sm bg-white" />
+                        <Textarea rows={Math.min(8, b.text.split('\n').length + 1)} value={b.text}
+                          onChange={(e) => changeBlockText(i, e.target.value)} onBlur={persistDraft}
+                          className="text-sm bg-white" />
                       )}
                       {b.type === 'image' && (
                         <div className="flex gap-1 flex-wrap">

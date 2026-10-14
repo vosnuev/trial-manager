@@ -36,13 +36,16 @@ class PublishResult:
     error: str | None = None
     log: list[str] = field(default_factory=list)
     screenshot: str | None = None
+    publish_clicked: bool = False  # 최종 '발행'을 누른 뒤에는 결과가 불확실해도 재시도하면 안 된다
 
 
 class Publisher:
-    def __init__(self, page: Page, frame: Frame, log: Callable[[str], None]):
+    def __init__(self, page: Page, frame: Frame, log: Callable[[str], None],
+                 on_publish_click: Callable[[], None] = lambda: None):
         self.page = page
         self.fr = frame
         self.log = log
+        self.on_publish_click = on_publish_click
 
     # ---------- 공통 ----------
     async def close_popups(self):
@@ -155,8 +158,12 @@ class Publisher:
         if text:
             body = self.fr.locator(".se-component:not(.se-documentTitle)")
             idx = 1 if image else 0  # 배너 이미지 바로 아래의 빈 문단
-            await body.nth(idx).locator(".se-text-paragraph").first.click(force=True)
+            target = body.nth(idx)
+            await target.locator(".se-text-paragraph").first.click(force=True)
             await self.type_text(text)
+            # 입력이 의도한 칸(지도 위 문단)에 들어갔는지 확인 — 어긋나면 발행 전에 멈춘다
+            if text.split("\n")[0][:10] not in (await target.inner_text()):
+                raise RuntimeError("공정위 문구가 맨 위 문단에 들어가지 않았습니다 (에디터 구조 변경?)")
         self.log("공정위 표시 (맨 위)")
 
     # ---------- 블록 ----------
@@ -286,6 +293,7 @@ class Publisher:
                 await self.page.keyboard.type(t.lstrip("#"), delay=TYPE_DELAY_MS)
                 await self.page.keyboard.press("Enter")
             self.log(f"태그 {len(tags[:30])}개")
+        self.on_publish_click()
         await confirm.first.click()
         await self.page.wait_for_url(re.compile(r"blog\.naver\.com/[^/?]+/\d+|logNo=\d+"), timeout=60000)
         self.log("발행 완료")
@@ -321,7 +329,7 @@ async def run(draft: dict, publish: bool, log_sink: Callable[[str], None] | None
             if not frame:
                 raise RuntimeError("에디터를 찾지 못했습니다")
             await page.wait_for_timeout(1500)
-            pub = Publisher(page, frame, log)
+            pub = Publisher(page, frame, log, on_publish_click=lambda: setattr(res, "publish_clicked", True))
             await pub.close_popups()
             if draft.get("use_template", True):
                 # 내 템플릿: [커버 제목] → [지도] → [정보 줄] 을 이번 가게로 바꾼다
@@ -334,6 +342,9 @@ async def run(draft: dict, publish: bool, log_sink: Callable[[str], None] | None
                 if draft.get("info_line"):
                     info = frame.locator(".se-component.se-text:not(.se-documentTitle)").first
                     await pub.replace_text_in(info, draft["info_line"])
+                    first_line = draft["info_line"].split("\n")[0].strip()[:8]
+                    if first_line and first_line not in (await info.inner_text()):
+                        raise RuntimeError("정보 줄이 템플릿의 정보 칸에 들어가지 않았습니다 (템플릿 변경?)")
                     pub.log("정보 줄 입력")
                 disc = draft.get("disclosure") or {}
                 if disc.get("image") or disc.get("text"):
@@ -355,10 +366,13 @@ async def run(draft: dict, publish: bool, log_sink: Callable[[str], None] | None
         except Exception as e:  # 실패 지점 화면을 남긴다
             res.error = f"{type(e).__name__}: {e}"
             if shot_dir:
-                shot_dir.mkdir(parents=True, exist_ok=True)
-                path = shot_dir / "publish_error.png"
-                await page.screenshot(path=str(path))
-                res.screenshot = str(path)
+                try:  # 스크린샷 실패가 원래 오류를 가리지 않게
+                    shot_dir.mkdir(parents=True, exist_ok=True)
+                    path = shot_dir / "publish_error.png"
+                    await page.screenshot(path=str(path))
+                    res.screenshot = str(path)
+                except Exception:
+                    pass
         finally:
             await ctx.close()
     return res

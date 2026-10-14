@@ -6,6 +6,7 @@ import json
 import os
 import re
 import subprocess
+import tempfile
 
 MODEL = os.environ.get("TRIAL_LLM_MODEL", "sonnet")
 
@@ -26,9 +27,12 @@ def _extract_json(text: str) -> dict:
 
 
 def ask_json(prompt: str, timeout: int = 300) -> dict:
-    proc = subprocess.run(
-        ["claude", "-p", "--output-format", "json", "--model", MODEL],
-        input=prompt, capture_output=True, text=True, timeout=timeout)
+    # 외부 페이지 원문이 들어가므로 도구·MCP를 모두 끄고 빈 폴더에서 실행한다 (프롬프트 인젝션 대비)
+    with tempfile.TemporaryDirectory() as cwd:
+        proc = subprocess.run(
+            ["claude", "-p", "--output-format", "json", "--model", MODEL,
+             "--tools", "", "--strict-mcp-config"],
+            input=prompt, capture_output=True, text=True, timeout=timeout, cwd=cwd)
     try:
         envelope = json.loads(proc.stdout)
     except json.JSONDecodeError as e:
