@@ -2,12 +2,13 @@ import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CHANNELS, channelOf, isBlog } from '@/components/campaign/ChannelBadge';
 import { X, MapPin, Calendar, Clock, Phone, ExternalLink, Link as LinkIcon, PenLine } from 'lucide-react';
 import { format } from 'date-fns';
 import { ko } from 'date-fns/locale';
 
 
-export default function CampaignDetail({ campaign, onClose, onOpenBlog }) {
+export default function CampaignDetail({ campaign, onClose, onOpenBlog, onChangeChannel }) {
   if (!campaign) return null;
 
 
@@ -161,11 +162,21 @@ export default function CampaignDetail({ campaign, onClose, onOpenBlog }) {
           )}
 
 
-          {onOpenBlog && (
+          <div className="flex items-center gap-2 text-sm">
+            <span className="text-slate-500">리뷰 채널</span>
+            <select className="border rounded px-2 py-1" value={channelOf(campaign)}
+              onChange={(e) => onChangeChannel?.(e.target.value)}>
+              {CHANNELS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+            </select>
+          </div>
+          {onOpenBlog && isBlog(campaign) && (
             <Button className="w-full bg-orange-500 hover:bg-orange-600" onClick={onOpenBlog}>
               <PenLine className="w-4 h-4 mr-2" />
               블로그 작업 (사진·느낀점·초안·발행)
             </Button>
+          )}
+          {!isBlog(campaign) && (
+            <p className="text-sm text-slate-500 bg-slate-50 rounded p-2">릴스·클립 자동화는 아직 보류 중이에요. 목록과 일정 관리만 돼요.</p>
           )}
 
           <div className="flex gap-2 pt-4 border-t">

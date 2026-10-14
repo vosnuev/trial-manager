@@ -230,7 +230,6 @@ export default function BlogWorkspace({ campaign: initial, open, onOpenChange })
               <ul className="list-disc pl-4">{mission.must_include.map((m, i) => <li key={i}>{m}</li>)}</ul>
             </details>
           )}
-          {mission.receipt_review && <p className="text-amber-700">영수증 리뷰도 따로 남겨야 하는 캠페인이에요.</p>}
         </div>
 
         <div className="space-y-3">

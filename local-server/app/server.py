@@ -151,6 +151,8 @@ async def import_campaign(body: UrlIn):
         log("정보 정리 중 (Claude)")
         data = await asyncio.to_thread(extract_campaign, page["text"], page["final_url"],
                                        dt.date.today().isoformat())
+        from .extract import normalize_channel
+        data["channel"] = normalize_channel(data.get("channel"), page["title"] + " " + (data.get("name") or ""))
         data["campaign_link"] = url
         data["guide_raw"] = page["text"][:20000]
         banner = next((u for u in page["images"] if "gongjeong" in u), None)

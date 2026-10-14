@@ -92,3 +92,20 @@ def store_links(page_text: str, links: list[str]) -> list[dict]:
         label = next((lab for key, lab in LINK_LABELS if key in u), "홈페이지")
         out.append({"label": label, "url": u})
     return out
+
+
+def normalize_channel(llm_value: str | None, title: str = "") -> str:
+    """리뷰 채널을 blog / reels / clip / etc 로 맞춘다. 제목의 [릴스]·[클립] 표시를 가장 믿는다."""
+    t = title or ""
+    if "릴스" in t or "reels" in t.lower():
+        return "reels"
+    if "클립" in t:
+        return "clip"
+    v = (llm_value or "blog").lower()
+    if v in ("reels", "instagram", "insta"):
+        return "reels"
+    if v in ("clip", "naver_clip"):
+        return "clip"
+    if v == "blog":
+        return "blog"
+    return "etc"

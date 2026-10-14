@@ -18,6 +18,7 @@ import MonthlyCalendar from '@/components/schedule/MonthlyCalendar';
 import CampaignMap from '@/components/map/CampaignMap';
 import ImportByLink from '@/components/campaign/ImportByLink';
 import SiteLogin from '@/components/campaign/SiteLogin';
+import { CHANNELS, channelOf } from '@/components/campaign/ChannelBadge';
 import BlogWorkspace from '@/components/blog/BlogWorkspace';
 
 
@@ -47,6 +48,7 @@ export default function Home() {
   const [selectedCampaign, setSelectedCampaign] = useState(null);
   const [showImport, setShowImport] = useState(false);
   const [showLogin, setShowLogin] = useState(false);
+  const [channelFilter, setChannelFilter] = useState('all');
   const [blogCampaign, setBlogCampaign] = useState(null);
 
 
@@ -63,6 +65,8 @@ export default function Home() {
   // 정렬 및 필터링된 캠페인
   const filteredCampaigns = campaigns
     .filter(campaign => {
+      // 채널(블로그/릴스/클립) 필터
+      if (channelFilter !== 'all' && channelOf(campaign) !== channelFilter) return false;
       // 검색어 필터
       if (!searchQuery) return true;
       return campaign.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -251,6 +255,15 @@ export default function Home() {
                     <SelectItem value="station">지역별순</SelectItem>
                   </SelectContent>
                 </Select>
+                <Select value={channelFilter} onValueChange={setChannelFilter}>
+                  <SelectTrigger className="w-28 text-sm">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">전체 채널</SelectItem>
+                    {CHANNELS.map(([k, label]) => <SelectItem key={k} value={k}>{label}</SelectItem>)}
+                  </SelectContent>
+                </Select>
 
 
                 {showSearch ? (
@@ -388,6 +401,11 @@ export default function Home() {
             campaign={selectedCampaign}
             onClose={() => setSelectedCampaign(null)}
             onOpenBlog={() => { setBlogCampaign(selectedCampaign); setSelectedCampaign(null); }}
+            onChangeChannel={async (channel) => {
+              const updated = await base44.entities.Campaign.update(selectedCampaign.id, { channel });
+              setSelectedCampaign(updated);
+              queryClient.invalidateQueries({ queryKey: ['campaigns'] });
+            }}
           />
         )}
 
