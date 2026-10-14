@@ -10,13 +10,14 @@ import datetime as dt
 import json
 import mimetypes
 import re
+import tempfile
 import time
 import uuid
 from pathlib import Path
 from typing import Any
 
 import httpx
-from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
@@ -224,31 +225,79 @@ async def login_window(body: LoginIn):
 
 
 # ---------- 사진·영상 ----------
-def _item(cid: str, path: Path) -> dict:
-    item = {"name": path.name, "kind": _kind(path), "url": f"/files/{cid}/{path.name}"}
+def _meta_path(cid: str) -> Path:
+    return _campaign_dir(cid) / "media_meta.json"
+
+
+def _load_meta(cid: str) -> dict:
+    p = _meta_path(cid)
+    return json.loads(p.read_text()) if p.exists() else {}
+
+
+def _save_meta(cid: str, meta: dict):
+    p = _meta_path(cid)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(meta, ensure_ascii=False))
+
+
+def _item(cid: str, path: Path, meta: dict | None = None) -> dict:
+    m = (meta if meta is not None else _load_meta(cid)).get(path.name, {})
+    item = {"name": path.name, "kind": _kind(path), "url": f"/files/{cid}/{path.name}",
+            "mosaic": bool(m.get("mosaic")), "faces": m.get("faces")}
+    preview = path
     if item["kind"] == "video":
         g = _gif_of(path)
         item["gif"] = g.name if g else None
+        preview = g or path
+    item["v"] = int(preview.stat().st_mtime) if preview.exists() else 0  # 모자이크를 바꾸면 미리보기 새로고침
     return item
+
+
+def _apply_mosaic(cid: str, path: Path, on: bool) -> dict:
+    """사진: 원본 보관 후 모자이크/복원. 영상: 원본 영상은 그대로, GIF만 모자이크본/원본으로 다시 만든다."""
+    from . import faces
+    from .media import make_gif
+    originals = _campaign_dir(cid) / "originals"
+    if _kind(path) == "image":
+        result = faces.set_mosaic(path, originals, on)
+    else:
+        gif = path.with_suffix(".gif")
+        if on:
+            with tempfile.TemporaryDirectory() as td:
+                tmp = Path(td) / "mosaic.mp4"
+                found = faces.mosaic_video(path, tmp)
+                make_gif(tmp, gif)
+            result = {"faces": found, "mosaic": True}
+        else:
+            make_gif(path, gif)
+            result = {"faces": None, "mosaic": False}
+    meta = _load_meta(cid)
+    meta[path.name] = result
+    _save_meta(cid, meta)
+    return result
 
 
 @app.get("/api/campaigns/{cid}/media", dependencies=[Depends(require_token)])
 def list_media(cid: str):
     d = _media_dir(cid)
-    items = sorted(d.iterdir(), key=lambda p: p.stat().st_mtime) if d.exists() else []
+    items = sorted(d.iterdir(), key=lambda p: p.stat().st_ctime) if d.exists() else []
+    meta = _load_meta(cid)
     # 영상에서 만든 GIF는 영상 항목에 붙여서 보여준다 (따로 나열하지 않음)
-    return {"items": [_item(cid, p) for p in items
+    return {"items": [_item(cid, p, meta) for p in items
                       if p.is_file() and not p.name.startswith(".") and not _is_video_gif(p)]}
 
 
 @app.post("/api/campaigns/{cid}/media", dependencies=[Depends(require_token)])
-async def upload_media(cid: str, files: list[UploadFile] = File(...)):
+async def upload_media(cid: str, files: list[UploadFile] = File(...), mosaic: bool = Form(False)):
     d = _media_dir(cid)
     out, errors = [], []
     for f in files:
         try:
             res = await asyncio.to_thread(process_upload, await f.read(), f.filename or "file", d)
-            out.append(_item(cid, Path(res["path"])))
+            path = Path(res["path"])
+            if mosaic and not path.suffix.lower() == ".gif":  # 체크한 경우에만 얼굴 모자이크
+                await asyncio.to_thread(_apply_mosaic, cid, path, True)
+            out.append(_item(cid, path))
         except Exception as e:  # 한 파일 실패가 나머지 결과를 잃게 하지 않는다
             errors.append(f"{f.filename}: {e}")
     return {"items": out, "errors": errors}
@@ -259,8 +308,25 @@ def delete_media(cid: str, name: str):
     path = _safe_file(_media_dir(cid), name)
     if _kind(path) == "video" and _gif_of(path):
         _gif_of(path).unlink()
+    (_campaign_dir(cid) / "originals" / name).unlink(missing_ok=True)
+    meta = _load_meta(cid)
+    if meta.pop(name, None) is not None:
+        _save_meta(cid, meta)
     path.unlink()
     return {"ok": True}
+
+
+class MosaicIn(BaseModel):
+    on: bool
+
+
+@app.post("/api/campaigns/{cid}/media/{name}/mosaic", dependencies=[Depends(require_token)])
+async def toggle_mosaic(cid: str, name: str, body: MosaicIn):
+    path = _safe_file(_media_dir(cid), name)
+    if path.suffix.lower() == ".gif":
+        raise HTTPException(400, "움짤(GIF) 파일은 모자이크를 지원하지 않아요")
+    await asyncio.to_thread(_apply_mosaic, cid, path, body.on)
+    return _item(cid, path)
 
 
 @app.get("/files/{cid}/{name}", dependencies=[Depends(require_token)])

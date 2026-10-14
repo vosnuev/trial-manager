@@ -116,14 +116,20 @@ export default function BlogWorkspace({ campaign: initial, open, onOpenChange })
   });
 
   // 3. 사진·영상
-  const uploadWith = (label) => guard(label, async (files) => {
-    const r = await localServer.uploadMedia(c.id, files);
+  const [mosaicPhotos, setMosaicPhotos] = useState(false);
+  const [mosaicVideos, setMosaicVideos] = useState(false);
+  const uploadWith = (label, mosaicOn) => guard(label, async (files) => {
+    const r = await localServer.uploadMedia(c.id, files, mosaicOn);
     if (r.errors?.length) setError(r.errors.join('\n'));
     setMedia((m) => [...m, ...r.items]);
     if ((cRef.current.blog_status || '미작성') === '미작성') await save({});
   });
-  const uploadPhotos = uploadWith('upload-photo');
-  const uploadVideos = uploadWith('upload-video');
+  const uploadPhotos = uploadWith('upload-photo', mosaicPhotos);
+  const uploadVideos = uploadWith('upload-video', mosaicVideos);
+  const toggleMosaic = guard('mosaic', async (name, on) => {
+    const item = await localServer.setMosaic(c.id, name, on);
+    setMedia((list) => list.map((m) => (m.name === name ? item : m)));
+  });
 
   const setSection = (name, sec) => {
     setLocal((prev) => ({ ...prev, media_sections: { ...(prev.media_sections || {}), [name]: sec } }));
@@ -194,15 +200,21 @@ export default function BlogWorkspace({ campaign: initial, open, onOpenChange })
 
   if (!c) return null;
   const photos = media.filter((m) => m.kind === 'image');
+  const mediaVersion = Object.fromEntries(media.flatMap((m) => [[m.name, m.v], ...(m.gif ? [[m.gif, m.v]] : [])]));
   const videos = media.filter((m) => m.kind === 'video');
   const photoCount = photos.length;
 
   const tile = (m, previewName, isVideo) => (
     <div key={m.name} className="relative group">
-      <img src={fileUrl(c.id, previewName)} alt="" className="w-full aspect-square object-cover rounded" loading="lazy" />
+      <img src={fileUrl(c.id, previewName, m.v)} alt="" className="w-full aspect-square object-cover rounded" loading="lazy" />
+      {busy === 'mosaic' && <Loader2 className="absolute top-1 left-1 w-4 h-4 animate-spin text-white" />}
       {isVideo && <span className="absolute bottom-7 left-1 text-[10px] bg-black/60 text-white px-1 rounded">GIF</span>}
       <button className="absolute top-1 right-1 bg-black/60 rounded p-0.5 sm:opacity-0 group-hover:opacity-100"
         onClick={() => removeMedia(m.name)} title="삭제"><Trash2 className="w-3 h-3 text-white" /></button>
+      <label className="flex items-center gap-1 text-[11px] mt-1">
+        <input type="checkbox" checked={!!m.mosaic} disabled={!!busy} onChange={(e) => toggleMosaic(m.name, e.target.checked)} />
+        얼굴 모자이크{m.mosaic && m.faces === 0 ? ' (얼굴 없음)' : ''}
+      </label>
       <select className="w-full text-[11px] border rounded mt-1" value={sections[m.name] || (isVideo ? 'process' : 'etc')}
         onChange={(e) => setSection(m.name, e.target.value)}>
         {SECTIONS.filter(([k]) => !(isVideo && k === 'cover')).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
@@ -290,6 +302,10 @@ export default function BlogWorkspace({ campaign: initial, open, onOpenChange })
 
           <Step n={3} title={`사진 (${photoCount}장 / 미션 ${mission.min_photos ?? '-'}장)`}
             done={photoCount >= (mission.min_photos || 1)}>
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={mosaicPhotos} onChange={(e) => setMosaicPhotos(e.target.checked)} />
+              올릴 때 얼굴 자동 모자이크 <span className="text-[11px] text-slate-500">(체크 안 하면 그대로 올라가요)</span>
+            </label>
             <DropZone accept="image/*" busy={busy === 'upload-photo'} onFiles={uploadPhotos}
               label="사진을 끌어다 놓거나 눌러서 고르기" hint="사진앱 체험단 앨범에서 여러 장 한 번에 · 위치정보(GPS) 자동 삭제" />
             {photos.length > 0 && <p className="text-[11px] text-slate-500">사진마다 들어갈 위치(섹션)를 골라 주세요. '커버'는 대표 사진이에요.</p>}
@@ -299,6 +315,10 @@ export default function BlogWorkspace({ campaign: initial, open, onOpenChange })
           </Step>
 
           <Step n={4} title={`영상 → GIF (${videos.length}개)`} done={!mission.video_required || videos.some((v) => v.gif)}>
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={mosaicVideos} onChange={(e) => setMosaicVideos(e.target.checked)} />
+              올릴 때 얼굴 자동 모자이크 <span className="text-[11px] text-slate-500">(GIF의 모든 장면에서 가려요)</span>
+            </label>
             <DropZone accept="video/*" busy={busy === 'upload-video'} onFiles={uploadVideos}
               label="영상을 끌어다 놓거나 눌러서 고르기"
               hint={`앞부분 최대 10초를 GIF로 바꿔서 블로그에 넣어요 (영상 원본은 올리지 않음) · 1개당 30초~1분`} />
@@ -360,7 +380,7 @@ export default function BlogWorkspace({ campaign: initial, open, onOpenChange })
                       )}
                       {b.type === 'image' && (
                         <div className="flex gap-1 flex-wrap">
-                          {b.files.map((f) => <img key={f} src={fileUrl(c.id, f)} alt="" className="h-16 rounded" />)}
+                          {b.files.map((f) => <img key={f} src={fileUrl(c.id, f, mediaVersion[f])} alt="" className="h-16 rounded" />)}
                           <span className="text-[11px] text-slate-400 self-end">{b.layout === 'collage' ? '콜라주' : ''}</span>
                         </div>
                       )}

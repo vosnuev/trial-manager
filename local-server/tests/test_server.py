@@ -126,3 +126,27 @@ def test_login_sites_listed_and_unknown_rejected(client):
     names = [s["key"] for s in client.get("/api/login-sites", headers=H).json()]
     assert {"naver", "reviewnote", "popomon", "revu", "gangnam"} <= set(names)
     assert client.post("/api/login-window", headers=H, json={"sites": ["evil"]}).status_code == 400
+
+
+def test_upload_without_mosaic_keeps_photo_as_is(client, monkeypatch):
+    import app.faces as faces
+    called = []
+    monkeypatch.setattr(faces, "detect", lambda p: called.append(p) or [(1, 1, 4, 4)])
+    r = client.post("/api/campaigns/c1/media", headers=H, files=[("files", ("a.jpg", jpeg_bytes(), "image/jpeg"))])
+    assert r.json()["items"][0]["mosaic"] is False and called == []
+
+
+def test_upload_with_mosaic_then_toggle_off(client, monkeypatch, tmp_path):
+    import app.faces as faces
+    monkeypatch.setattr(faces, "detect", lambda p: [(1, 1, 4, 4)])
+    r = client.post("/api/campaigns/c1/media", headers=H, data={"mosaic": "true"},
+                    files=[("files", ("a.jpg", jpeg_bytes(), "image/jpeg"))])
+    item = r.json()["items"][0]
+    assert item["mosaic"] is True and item["faces"] == 1
+    assert (tmp_path / "c1" / "originals" / item["name"]).exists()
+    off = client.post(f"/api/campaigns/c1/media/{item['name']}/mosaic", headers=H, json={"on": False}).json()
+    assert off["mosaic"] is False
+    listed = client.get("/api/campaigns/c1/media", headers=H).json()["items"][0]
+    assert listed["mosaic"] is False
+    client.delete(f"/api/campaigns/c1/media/{item['name']}", headers=H)
+    assert not (tmp_path / "c1" / "originals" / item["name"]).exists()

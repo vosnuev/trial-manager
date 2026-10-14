@@ -61,7 +61,9 @@ async function runJob(path, json, onLog) {
   return waitJob(job, onLog);
 }
 
-export const fileUrl = (cid, name) => (name ? `${BASE}/files/${cid}/${encodeURIComponent(name)}` : null);
+// v: 파일이 바뀌면(모자이크 켜기/끄기) 브라우저 캐시 대신 새로 받게 한다
+export const fileUrl = (cid, name, v) =>
+  (name ? `${BASE}/files/${cid}/${encodeURIComponent(name)}${v ? `?v=${v}` : ''}` : null);
 
 export const localServer = {
   health: () => request('/health'),
@@ -74,11 +76,14 @@ export const localServer = {
     return runJob('/api/place', /^https?:\/\//.test(v) ? { url: v } : { query: v }, onLog);
   },
   listMedia: (cid) => request(`/api/campaigns/${cid}/media`),
-  uploadMedia: (cid, files) => {
+  uploadMedia: (cid, files, mosaic = false) => {
     const fd = new FormData();
     [...files].forEach((f) => fd.append('files', f));
+    fd.append('mosaic', mosaic ? 'true' : 'false');
     return request(`/api/campaigns/${cid}/media`, { method: 'POST', body: fd });
   },
+  setMosaic: (cid, name, on) =>
+    request(`/api/campaigns/${cid}/media/${encodeURIComponent(name)}/mosaic`, { method: 'POST', json: { on } }),
   deleteMedia: (cid, name) =>
     request(`/api/campaigns/${cid}/media/${encodeURIComponent(name)}`, { method: 'DELETE' }),
   setDisclosure: (cid, raw) => request(`/api/campaigns/${cid}/disclosure`, { method: 'POST', json: { raw } }),
