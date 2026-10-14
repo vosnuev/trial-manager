@@ -21,8 +21,9 @@ export default function ImportByLink({ open, onOpenChange, onCreated }) {
     setLog([]);
     try {
       const d = await localServer.importCampaign(url.trim(), setLog);
+      if (!d.name) throw new Error('체험단 이름을 찾지 못했어요. 다시 시도해 주세요.');
       const created = await base44.entities.Campaign.create({
-        name: d.name || '이름 없음',
+        name: d.name,
         platform: d.platform,
         channel: d.channel || 'blog',
         category: d.category,

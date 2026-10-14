@@ -28,7 +28,12 @@ async def fetch_page(url: str) -> dict:
         try:
             page = await ctx.new_page()
             await page.goto(url, wait_until="networkidle", timeout=60000)
-            await page.wait_for_timeout(1500)
+            # SPA(포포몬 등)는 networkidle 뒤에도 본문이 늦게 그려진다 → 글자가 충분히 나올 때까지 최대 15초 대기
+            for _ in range(30):
+                if len((await page.inner_text("body")).strip()) > 300:
+                    break
+                await page.wait_for_timeout(500)
+            await page.wait_for_timeout(1000)
             if any(h in page.url for h in LOGIN_HINTS):
                 raise LoginRequired(f"로그인이 필요합니다: {page.url}")
             # 네이버 지도/블로그는 본문이 iframe 안에 있다

@@ -148,11 +148,15 @@ async def import_campaign(body: UrlIn):
         from .extract import extract_campaign
         log("페이지 읽는 중")
         page = await fetch_page(url)
+        if len(page["text"].strip()) < 300:
+            raise RuntimeError("페이지 내용을 제대로 읽지 못했어요. 잠시 뒤 다시 시도하거나 사이트 로그인을 확인해 주세요.")
         log("정보 정리 중 (Claude)")
         data = await asyncio.to_thread(extract_campaign, page["text"], page["final_url"],
                                        dt.date.today().isoformat())
         from .extract import normalize_channel
         data["channel"] = normalize_channel(data.get("channel"), page["title"] + " " + (data.get("name") or ""))
+        if not data.get("name"):
+            raise RuntimeError("체험단 이름을 찾지 못했어요. 링크가 체험단 상세 페이지인지 확인해 주세요.")
         data["campaign_link"] = url
         data["guide_raw"] = page["text"][:20000]
         banner = next((u for u in page["images"] if "gongjeong" in u), None)
