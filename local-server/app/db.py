@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import os
 import re
+from urllib.parse import urlparse
 
 import httpx
 
@@ -23,7 +24,12 @@ def _conf() -> tuple[str, str]:
     key = os.environ.get("SUPABASE_SECRET_KEY")
     if not url or not key:
         raise DBError("SUPABASE_SECRET_KEY가 없습니다. Infisical dev 환경에 넣고 서버를 다시 켜 주세요.")
-    return url.rstrip("/"), key
+    if key.startswith("sb_publishable_"):
+        raise DBError("SUPABASE_SECRET_KEY에 공개 키(sb_publishable_)가 들어 있어요. "
+                      "Supabase → API Keys → Secret keys의 sb_secret_ 키로 바꿔 주세요.")
+    # 값이 'https://x.supabase.co/rest/v1/'처럼 경로까지 들어 있어도 호스트만 쓴다
+    p = urlparse(url)
+    return f"{p.scheme}://{p.netloc}", key
 
 
 def _headers(key: str) -> dict:

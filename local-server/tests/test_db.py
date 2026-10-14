@@ -65,3 +65,16 @@ def test_http_error_raised():
     _, t = recorder({"message": "boom"}, status=400)
     with pytest.raises(db.DBError, match="400"):
         db.list_rows("campaigns", transport=t)
+
+
+def test_url_with_rest_path_is_normalized(monkeypatch):
+    monkeypatch.setenv("SUPABASE_URL", "https://x.supabase.co/rest/v1/")
+    calls, t = recorder([])
+    db.list_rows("campaigns", transport=t)
+    assert calls[0].url.path == "/rest/v1/campaigns"
+
+
+def test_publishable_key_rejected_with_hint(monkeypatch):
+    monkeypatch.setenv("SUPABASE_SECRET_KEY", "sb_publishable_abc")
+    with pytest.raises(db.DBError, match="sb_secret_"):
+        db.list_rows("campaigns")
