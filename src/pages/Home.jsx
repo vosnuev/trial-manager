@@ -406,6 +406,11 @@ export default function Home() {
               setSelectedCampaign(updated);
               queryClient.invalidateQueries({ queryKey: ['campaigns'] });
             }}
+            onUpdate={async (patch) => {
+              const updated = await base44.entities.Campaign.update(selectedCampaign.id, patch);
+              setSelectedCampaign(updated);
+              queryClient.invalidateQueries({ queryKey: ['campaigns'] });
+            }}
           />
         )}
 

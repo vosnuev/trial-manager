@@ -11,6 +11,7 @@ const DAY_ORDER = ['일', '월', '화', '수', '목', '금', '토'];
 /** 체험단 링크 → 로컬 서버가 페이지를 읽고 정리 → 체험단 생성 (+공정위 배너 저장) */
 export default function ImportByLink({ open, onOpenChange, onCreated }) {
   const [url, setUrl] = useState('');
+  const [mapUrl, setMapUrl] = useState('');
   const [log, setLog] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -40,6 +41,7 @@ export default function ImportByLink({ open, onOpenChange, onCreated }) {
         mission: d.mission || {},
         campaign_link: d.campaign_link,
         guide_raw: d.guide_raw,
+        naver_place_url: mapUrl.trim() || undefined,
         blog_status: '미작성',
       });
       // 공정위: 사이트가 준 배너 이미지 / 문구를 바로 저장
@@ -54,6 +56,7 @@ export default function ImportByLink({ open, onOpenChange, onCreated }) {
       }
       onCreated?.(created);
       setUrl('');
+      setMapUrl('');
       onOpenChange(false);
     } catch (e) {
       setError(e.message);
@@ -72,6 +75,8 @@ export default function ImportByLink({ open, onOpenChange, onCreated }) {
           <p className="text-sm text-slate-500">리뷰노트·디너의여왕·포포몬·레뷰·강남맛집 등 당첨된 체험단 링크를 붙여넣으세요. 로그인이 필요하다고 나오면 상단의 "사이트 로그인"을 먼저 해 주세요.</p>
           <Input placeholder="https://www.reviewnote.co.kr/campaigns/..." value={url}
             onChange={(e) => setUrl(e.target.value)} disabled={busy} />
+          <Input placeholder="네이버 지도 URL (선택 — 있으면 넣어주세요, 나중에 블로그 작업에서 바꿀 수 있어요)"
+            value={mapUrl} onChange={(e) => setMapUrl(e.target.value)} disabled={busy} />
           <Button onClick={run} disabled={busy || !url.trim()} className="w-full bg-orange-500 hover:bg-orange-600">
             {busy ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <LinkIcon className="w-4 h-4 mr-2" />}
             {busy ? '읽는 중… (30초~1분)' : '읽어서 추가하기'}

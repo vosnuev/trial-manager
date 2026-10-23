@@ -1,15 +1,45 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { CHANNELS, channelOf, isBlog } from '@/components/campaign/ChannelBadge';
 import { X, MapPin, Calendar, Clock, Phone, ExternalLink, Link as LinkIcon, PenLine } from 'lucide-react';
 import { format } from 'date-fns';
 import { ko } from 'date-fns/locale';
 
 
-export default function CampaignDetail({ campaign, onClose, onOpenBlog, onChangeChannel }) {
+export default function CampaignDetail({ campaign, onClose, onOpenBlog, onChangeChannel, onUpdate }) {
+  const [scheduledDate, setScheduledDate] = useState(campaign?.scheduled_date || '');
+  const [scheduledTime, setScheduledTime] = useState(campaign?.scheduled_time || '');
+  const [savingSchedule, setSavingSchedule] = useState(false);
+
+  useEffect(() => {
+    setScheduledDate(campaign?.scheduled_date || '');
+    setScheduledTime(campaign?.scheduled_time || '');
+  }, [campaign?.id, campaign?.scheduled_date, campaign?.scheduled_time]);
+
   if (!campaign) return null;
+
+  const saveSchedule = async () => {
+    setSavingSchedule(true);
+    try {
+      await onUpdate?.({ scheduled_date: scheduledDate || null, scheduled_time: scheduledTime || null });
+    } finally {
+      setSavingSchedule(false);
+    }
+  };
+
+  const clearSchedule = async () => {
+    setScheduledDate('');
+    setScheduledTime('');
+    setSavingSchedule(true);
+    try {
+      await onUpdate?.({ scheduled_date: null, scheduled_time: null });
+    } finally {
+      setSavingSchedule(false);
+    }
+  };
 
 
   const formatDate = (dateString) => {
@@ -36,6 +66,27 @@ export default function CampaignDetail({ campaign, onClose, onOpenBlog, onChange
 
 
         <CardContent className="space-y-4">
+          <div className="p-3 bg-orange-50 rounded-lg border border-orange-100 space-y-2">
+            <div className="text-sm font-medium text-orange-700">체험확정 날짜 및 시간</div>
+            <div className="flex gap-2 items-center">
+              <Input type="date" value={scheduledDate} onChange={(e) => setScheduledDate(e.target.value)}
+                className="flex-1 bg-white" />
+              <Input type="text" value={scheduledTime} onChange={(e) => setScheduledTime(e.target.value)}
+                placeholder="00:00" className="w-24 bg-white" maxLength={5} />
+            </div>
+            <div className="flex gap-2">
+              <Button size="sm" className="bg-orange-500 hover:bg-orange-600" disabled={savingSchedule}
+                onClick={saveSchedule}>
+                저장
+              </Button>
+              {campaign.scheduled_date && (
+                <Button size="sm" variant="outline" disabled={savingSchedule} onClick={clearSchedule}>
+                  날짜 지우기
+                </Button>
+              )}
+            </div>
+          </div>
+
           {campaign.images?.length > 0 && (
             <div className="grid grid-cols-2 gap-2">
               {campaign.images.map((img, idx) => (
@@ -56,19 +107,6 @@ export default function CampaignDetail({ campaign, onClose, onOpenBlog, onChange
               <div>
                 <div className="text-sm text-slate-500">리뷰 마감일</div>
                 <div className="font-medium">{formatDate(campaign.review_deadline)}</div>
-              </div>
-            </div>
-          )}
-
-
-          {campaign.scheduled_date && (
-            <div className="flex items-center gap-2 p-3 bg-orange-50 rounded-lg">
-              <Calendar className="w-5 h-5 text-orange-600" />
-              <div>
-                <div className="text-sm text-orange-600">체험확정 날짜</div>
-                <div className="font-medium text-orange-700">
-                  {formatDate(campaign.scheduled_date)} {campaign.scheduled_time || ''}
-                </div>
               </div>
             </div>
           )}
@@ -180,11 +218,11 @@ export default function CampaignDetail({ campaign, onClose, onOpenBlog, onChange
           )}
 
           <div className="flex gap-2 pt-4 border-t">
-            {campaign.map_url && (
+            {(campaign.naver_place_url || campaign.map_url) && (
               <Button
                 variant="outline"
                 className="flex-1"
-                onClick={() => window.open(campaign.map_url, '_blank')}
+                onClick={() => window.open(campaign.naver_place_url || campaign.map_url, '_blank')}
               >
                 <ExternalLink className="w-4 h-4 mr-2" />
                 네이버 지도

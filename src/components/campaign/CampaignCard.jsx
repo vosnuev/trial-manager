@@ -138,14 +138,14 @@ export default function CampaignCard({ campaign, onEdit, onDelete, onClick }) {
 
 
 
-        {campaign.map_url && (
+        {(campaign.naver_place_url || campaign.map_url) && (
           <Button
             variant="outline"
             size="sm"
             className="w-full mt-2"
             onClick={(e) => {
               e.stopPropagation();
-              window.open(campaign.map_url, '_blank');
+              window.open(campaign.naver_place_url || campaign.map_url, '_blank');
             }}
           >
             <ExternalLink className="w-3.5 h-3.5 mr-1" />

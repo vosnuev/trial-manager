@@ -70,7 +70,7 @@ export default function CampaignForm({ onSubmit, initialData, onCancel }) {
       provided_service: '',
       visit_address: '',
       nearby_stations: [],
-      map_url: '',
+      naver_place_url: '',
       available_days: [],
       available_time_start: '',
       available_time_end: '',
@@ -320,6 +320,26 @@ export default function CampaignForm({ onSubmit, initialData, onCancel }) {
         {extractError && <p className="text-sm text-red-600 mt-2">{extractError}</p>}
       </div>
 
+      <div className="p-3 bg-orange-50 rounded-lg border border-orange-100 space-y-1.5">
+        <Label className="text-sm font-medium text-orange-700">체험확정 날짜 및 시간</Label>
+        <div className="flex gap-2 items-center">
+          <Input
+            type="date"
+            value={formData.scheduled_date}
+            onChange={(e) => handleChange('scheduled_date', e.target.value)}
+            className="flex-1 bg-white"
+          />
+          <Input
+            type="text"
+            value={formData.scheduled_time}
+            onChange={(e) => handleTimeChange('scheduled_time', e.target.value)}
+            placeholder="00:00"
+            className="w-32 bg-white"
+            maxLength={5}
+          />
+        </div>
+      </div>
+
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-1.5">
           <Label className="text-sm font-medium">체험단 이름</Label>
@@ -439,9 +459,9 @@ export default function CampaignForm({ onSubmit, initialData, onCancel }) {
         <div className="space-y-1.5 md:col-span-2">
           <Label className="text-sm font-medium">네이버 지도 URL</Label>
           <Input
-            value={formData.map_url}
-            onChange={(e) => handleChange('map_url', e.target.value)}
-            placeholder="https://naver.com/maps/..."
+            value={formData.naver_place_url || ''}
+            onChange={(e) => handleChange('naver_place_url', e.target.value)}
+            placeholder="https://map.naver.com/p/entry/place/..."
           />
         </div>
 
@@ -516,25 +536,6 @@ export default function CampaignForm({ onSubmit, initialData, onCancel }) {
           </div>
         </div>
 
-        <div className="space-y-1.5 md:col-span-2">
-          <Label className="text-sm font-medium">체험확정 날짜 및 시간</Label>
-          <div className="flex gap-2 items-center">
-            <Input
-              type="date"
-              value={formData.scheduled_date}
-              onChange={(e) => handleChange('scheduled_date', e.target.value)}
-              className="flex-1"
-            />
-            <Input
-              type="text"
-              value={formData.scheduled_time}
-              onChange={(e) => handleTimeChange('scheduled_time', e.target.value)}
-              placeholder="00:00"
-              className="w-32"
-              maxLength={5}
-            />
-          </div>
-        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
