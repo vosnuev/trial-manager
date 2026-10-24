@@ -338,6 +338,13 @@ export default function CampaignForm({ onSubmit, initialData, onCancel }) {
             maxLength={5}
           />
         </div>
+        <label className="flex items-center gap-2 pt-1 cursor-pointer">
+          <Checkbox
+            checked={!!formData.visited}
+            onCheckedChange={(checked) => handleChange('visited', !!checked)}
+          />
+          <span className="text-sm text-orange-700">체험 다녀왔어요</span>
+        </label>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

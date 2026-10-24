@@ -2,7 +2,7 @@ import React from 'react';
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { MapPin, Calendar, Clock, Phone, ExternalLink, Pencil, Trash2 } from 'lucide-react';
+import { MapPin, Calendar, Clock, Phone, ExternalLink, Pencil, Trash2, CheckCircle2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { ko } from 'date-fns/locale';
 
@@ -48,6 +48,11 @@ export default function CampaignCard({ campaign, onEdit, onDelete, onClick }) {
               <h3 className="font-semibold text-base line-clamp-1">{campaign.name}</h3>
               <ChannelBadge channel={channelOf(campaign)} />
               {isBlog(campaign) && <BlogStatusBadge status={campaign.blog_status} />}
+              {campaign.visited && (
+                <Badge className="bg-green-100 text-green-700 border-green-200 gap-1">
+                  <CheckCircle2 className="w-3 h-3" />체험완료
+                </Badge>
+              )}
             </div>
             {campaign.provided_service && (
               <p className="text-sm text-slate-600 mt-0.5 line-clamp-1">{campaign.provided_service}</p>

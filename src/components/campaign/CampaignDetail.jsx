@@ -3,8 +3,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
 import { CHANNELS, channelOf, isBlog } from '@/components/campaign/ChannelBadge';
-import { X, MapPin, Calendar, Clock, Phone, ExternalLink, Link as LinkIcon, PenLine } from 'lucide-react';
+import { X, MapPin, Calendar, Clock, Phone, ExternalLink, Link as LinkIcon, PenLine, CheckCircle2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { ko } from 'date-fns/locale';
 
@@ -13,6 +14,7 @@ export default function CampaignDetail({ campaign, onClose, onOpenBlog, onChange
   const [scheduledDate, setScheduledDate] = useState(campaign?.scheduled_date || '');
   const [scheduledTime, setScheduledTime] = useState(campaign?.scheduled_time || '');
   const [savingSchedule, setSavingSchedule] = useState(false);
+  const [savingVisited, setSavingVisited] = useState(false);
 
   useEffect(() => {
     setScheduledDate(campaign?.scheduled_date || '');
@@ -38,6 +40,15 @@ export default function CampaignDetail({ campaign, onClose, onOpenBlog, onChange
       await onUpdate?.({ scheduled_date: null, scheduled_time: null });
     } finally {
       setSavingSchedule(false);
+    }
+  };
+
+  const toggleVisited = async (checked) => {
+    setSavingVisited(true);
+    try {
+      await onUpdate?.({ visited: !!checked });
+    } finally {
+      setSavingVisited(false);
     }
   };
 
@@ -85,6 +96,11 @@ export default function CampaignDetail({ campaign, onClose, onOpenBlog, onChange
                 </Button>
               )}
             </div>
+            <label className="flex items-center gap-2 pt-1 cursor-pointer">
+              <Checkbox checked={!!campaign.visited} disabled={savingVisited}
+                onCheckedChange={toggleVisited} />
+              <span className="text-sm text-orange-700">체험 다녀왔어요</span>
+            </label>
           </div>
 
           {campaign.images?.length > 0 && (
