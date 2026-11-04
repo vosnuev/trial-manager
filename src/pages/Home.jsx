@@ -20,6 +20,7 @@ import ImportByLink from '@/components/campaign/ImportByLink';
 import SiteLogin from '@/components/campaign/SiteLogin';
 import { CHANNELS, channelOf } from '@/components/campaign/ChannelBadge';
 import BlogWorkspace from '@/components/blog/BlogWorkspace';
+import CampaignDashboard from '@/components/campaign/CampaignDashboard';
 
 
 const STATIONS = [
@@ -199,8 +200,26 @@ export default function Home() {
 
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <div className="max-w-7xl mx-auto px-3 py-4 md:px-4 md:py-6">
+    <>
+      <CampaignDashboard
+        activeTab={activeTab}
+        setActiveTab={setActiveTab}
+        campaigns={campaigns}
+        filteredCampaigns={filteredCampaigns}
+        selectedDate={selectedDate}
+        setSelectedDate={setSelectedDate}
+        campaignsForSelectedDate={campaignsForSelectedDate}
+        searchQuery={searchQuery}
+        setSearchQuery={setSearchQuery}
+        onImport={() => setShowImport(true)}
+        onLogin={() => setShowLogin(true)}
+        onCreate={() => setShowCampaignForm(true)}
+        onEdit={handleEdit}
+        onDelete={(id) => deleteMutation.mutate(id)}
+        onSelect={setSelectedCampaign}
+        onOpenBlog={() => setBlogCampaign(campaigns.find(campaign => campaign.blog_status === '작성중') || campaigns[0])}
+      />
+      <div className="hidden">
         {/* 헤더 */}
         <div className="mb-4 md:mb-6 text-center">
           <h1 className="text-2xl md:text-3xl font-bold text-slate-800">
@@ -447,6 +466,7 @@ export default function Home() {
             <CampaignMap campaigns={campaigns.filter(c => c.latitude && c.longitude)} />
           </TabsContent>
         </Tabs>
+      </div>
 
 
         {/* 캠페인 폼 다이얼로그 */}
@@ -503,7 +523,6 @@ export default function Home() {
             onOpenChange={(v) => !v && setBlogCampaign(null)}
           />
         )}
-      </div>
-    </div>
+    </>
   );
 }
