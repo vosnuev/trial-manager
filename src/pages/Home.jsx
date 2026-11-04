@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Plus, Calendar, Map, ListTodo, Search, Link as LinkIcon } from 'lucide-react';
+import { Plus, Calendar, Map, ListTodo, Search, Link as LinkIcon, LayoutGrid } from 'lucide-react';
 import { format, parseISO, isSameDay } from 'date-fns';
 import { ko } from 'date-fns/locale';
 
@@ -36,6 +36,20 @@ const STATIONS = [
   '강변', '구의', '광진', '잠실나루'
 ];
 
+const BOARD_COLUMNS = [
+  { id: 'before_visit', title: '체험 전', color: 'bg-slate-400' },
+  { id: 'unwritten', title: '체험 완료 · 글 미작성', color: 'bg-violet-400' },
+  { id: 'writing', title: '글 작성중', color: 'bg-amber-400' },
+  { id: 'done', title: '완료', color: 'bg-emerald-400' },
+];
+
+const boardColumnOf = (campaign) => {
+  if (!campaign.visited) return 'before_visit';
+  if (campaign.blog_status === '작성중') return 'writing';
+  if (['작성완료', '발행완료'].includes(campaign.blog_status)) return 'done';
+  return 'unwritten';
+};
+
 
 export default function Home() {
   const [activeTab, setActiveTab] = useState('campaigns');
@@ -50,6 +64,7 @@ export default function Home() {
   const [showLogin, setShowLogin] = useState(false);
   const [channelFilter, setChannelFilter] = useState('all');
   const [blogCampaign, setBlogCampaign] = useState(null);
+  const [campaignView, setCampaignView] = useState('list');
 
 
   const queryClient = useQueryClient();
@@ -244,7 +259,7 @@ export default function Home() {
           <TabsContent value="campaigns" className="space-y-4">
             {/* 필터 */}
             <div className="bg-white p-3 rounded-lg shadow-sm">
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <Select value={sortBy} onValueChange={setSortBy}>
                   <SelectTrigger className="w-full sm:w-48 text-sm">
                     <SelectValue />
@@ -287,6 +302,28 @@ export default function Home() {
                     <Search className="w-4 h-4" />
                   </Button>
                 )}
+                <div className="flex rounded-md border bg-slate-50 p-0.5" aria-label="체험단 보기 방식">
+                  <Button
+                    type="button"
+                    variant={campaignView === 'list' ? 'secondary' : 'ghost'}
+                    size="sm"
+                    className="h-8 px-2"
+                    onClick={() => setCampaignView('list')}
+                    aria-pressed={campaignView === 'list'}
+                  >
+                    <ListTodo className="mr-1 h-4 w-4" /> 목록
+                  </Button>
+                  <Button
+                    type="button"
+                    variant={campaignView === 'board' ? 'secondary' : 'ghost'}
+                    size="sm"
+                    className="h-8 px-2"
+                    onClick={() => setCampaignView('board')}
+                    aria-pressed={campaignView === 'board'}
+                  >
+                    <LayoutGrid className="mr-1 h-4 w-4" /> 보드
+                  </Button>
+                </div>
               </div>
             </div>
 
@@ -308,7 +345,7 @@ export default function Home() {
                   체험단 추가
                 </Button>
               </div>
-            ) : (
+            ) : campaignView === 'list' ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {filteredCampaigns.map(campaign => (
                   <CampaignCard
@@ -319,6 +356,43 @@ export default function Home() {
                     onClick={() => setSelectedCampaign(campaign)}
                   />
                 ))}
+              </div>
+            ) : (
+              <div className="grid gap-3 lg:grid-cols-4">
+                {BOARD_COLUMNS.map(column => {
+                  const columnCampaigns = filteredCampaigns.filter(
+                    campaign => boardColumnOf(campaign) === column.id
+                  );
+
+                  return (
+                    <section key={column.id} className="min-w-0 rounded-xl bg-slate-100/80 p-3">
+                      <div className="mb-3 flex items-center justify-between gap-2">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${column.color}`} />
+                          <h2 className="truncate text-sm font-semibold text-slate-700">{column.title}</h2>
+                        </div>
+                        <span className="rounded-full bg-white px-2 py-0.5 text-xs font-medium text-slate-500">
+                          {columnCampaigns.length}
+                        </span>
+                      </div>
+                      <div className="space-y-3">
+                        {columnCampaigns.length === 0 ? (
+                          <p className="rounded-lg border border-dashed border-slate-300 px-3 py-8 text-center text-xs text-slate-400">
+                            해당 체험단이 없어요
+                          </p>
+                        ) : columnCampaigns.map(campaign => (
+                          <CampaignCard
+                            key={campaign.id}
+                            campaign={campaign}
+                            onEdit={handleEdit}
+                            onDelete={(id) => deleteMutation.mutate(id)}
+                            onClick={() => setSelectedCampaign(campaign)}
+                          />
+                        ))}
+                      </div>
+                    </section>
+                  );
+                })}
               </div>
             )}
           </TabsContent>
