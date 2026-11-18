@@ -11,6 +11,9 @@ import BlogStatusBadge from '@/components/blog/BlogStatusBadge';
 import ChannelBadge, { channelOf, isBlog } from '@/components/campaign/ChannelBadge';
 
 export default function CampaignCard({ campaign, onEdit, onDelete, onClick }) {
+  const campaignColor = campaign.color || '#6b7280';
+  const isDone = !!campaign.visited;
+
   const getWeekday = (dateString) => {
     if (!dateString) return '';
     const date = new Date(dateString);
@@ -26,10 +29,15 @@ export default function CampaignCard({ campaign, onEdit, onDelete, onClick }) {
 
 
   return (
-    <Card 
-      className="hover:shadow-md transition-shadow cursor-pointer group relative"
+    <Card
+      className={`hover:shadow-md transition-shadow cursor-pointer group relative overflow-hidden ${isDone ? 'opacity-55' : ''}`}
       onClick={onClick}
     >
+      {/* 체험단 색상 왼쪽 세로 바 */}
+      <div
+        className="absolute left-0 top-0 bottom-0 w-1 rounded-l"
+        style={{ backgroundColor: campaignColor }}
+      />
       <CardHeader className="pb-1 pt-3">
         <div className="flex justify-between items-start gap-2">
           <div className="flex-1 min-w-0">

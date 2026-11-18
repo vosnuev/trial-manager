@@ -54,9 +54,13 @@ export default async function handler(req, res) {
       delete body.updated_at;
       delete body.user_id;
 
-      const { data, error } = await supabase.from(table).insert([body]).select().single();
-      if (error) throw error;
-      return res.status(200).json(data);
+      let insertRes = await supabase.from(table).insert([body]).select().single();
+      if (insertRes.error && insertRes.error.message?.includes('color')) {
+        delete body.color;
+        insertRes = await supabase.from(table).insert([body]).select().single();
+      }
+      if (insertRes.error) throw insertRes.error;
+      return res.status(200).json(insertRes.data);
     }
 
     if (req.method === 'PATCH') {
@@ -67,14 +71,23 @@ export default async function handler(req, res) {
       delete body.updated_at;
       delete body.user_id;
 
-      const { data, error } = await supabase
+      let updateRes = await supabase
         .from(table)
         .update({ ...body, updated_at: new Date().toISOString() })
         .eq('id', rowId)
         .select()
         .single();
-      if (error) throw error;
-      return res.status(200).json(data);
+      if (updateRes.error && updateRes.error.message?.includes('color')) {
+        delete body.color;
+        updateRes = await supabase
+          .from(table)
+          .update({ ...body, updated_at: new Date().toISOString() })
+          .eq('id', rowId)
+          .select()
+          .single();
+      }
+      if (updateRes.error) throw updateRes.error;
+      return res.status(200).json(updateRes.data);
     }
 
     if (req.method === 'DELETE') {

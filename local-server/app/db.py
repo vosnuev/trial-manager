@@ -80,6 +80,9 @@ def create_row(table: str, data: dict, transport=None) -> dict:
     data = {k: v for k, v in data.items() if k not in ("id", "created_at", "updated_at", "user_id")}
     with _client(transport) as c:
         r = c.post(f"/{table}", json=data)
+        if r.status_code >= 400 and "color" in r.text and "color" in data:
+            data.pop("color", None)
+            r = c.post(f"/{table}", json=data)
     _raise(r)
     return r.json()[0]
 
@@ -89,6 +92,9 @@ def update_row(table: str, row_id: str, data: dict, transport=None) -> dict:
     data = {k: v for k, v in data.items() if k not in ("id", "created_at", "updated_at", "user_id")}
     with _client(transport) as c:
         r = c.patch(f"/{table}", params={"id": f"eq.{row_id}"}, json=data)
+        if r.status_code >= 400 and "color" in r.text and "color" in data:
+            data.pop("color", None)
+            r = c.patch(f"/{table}", params={"id": f"eq.{row_id}"}, json=data)
     _raise(r)
     rows = r.json()
     if not rows:

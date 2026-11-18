@@ -1,90 +1,118 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { format, startOfMonth, endOfMonth, startOfWeek, endOfWeek, addDays, addMonths, subMonths, isSameMonth, isSameDay, parseISO } from 'date-fns';
+import { ChevronLeft, ChevronRight, CheckCircle2, Circle, MapPin, Clock } from 'lucide-react';
+import {
+  format, startOfMonth, endOfMonth, startOfWeek, endOfWeek,
+  addDays, addMonths, subMonths, isSameMonth, isSameDay, parseISO
+} from 'date-fns';
 import { ko } from 'date-fns/locale';
 
-
-export default function MonthlyCalendar({ campaigns, onDateClick, selectedDate }) {
+export default function MonthlyCalendar({ campaigns = [], onDateClick, selectedDate, onSelectCampaign }) {
   const [currentMonth, setCurrentMonth] = useState(new Date());
 
+  const isCampaignCompleted = (c) => Boolean(
+    c.visited || c.status === '체험완료' || c.status === '리뷰완료' || c.blog_status === '발행완료'
+  );
 
   const getCampaignsForDate = (date) => {
     return campaigns.filter(campaign => {
-      // 체험확정날짜가 있으면 그날짜만 표시
+      // 1) 방문 확정일
       if (campaign.scheduled_date) {
         try {
           const scheduledDate = parseISO(campaign.scheduled_date);
-          return isSameDay(date, scheduledDate);
+          if (isSameDay(date, scheduledDate)) return true;
         } catch {
-          return false;
+          // ignore parse error
         }
       }
 
-      // 체험확정날짜가 없으면 체험가능요일에 따라 리뷰마감일까지 표시
-      if (!campaign.available_days || campaign.available_days.length === 0) {
-        return false;
-      }
-
-      const dayOfWeek = format(date, 'EEE', { locale: ko });
-      const isAvailableDay = campaign.available_days.includes(dayOfWeek);
-
-      if (!isAvailableDay) return false;
-
-      // 리뷰마감일 체크
+      // 2) 마감일
       if (campaign.review_deadline) {
         try {
           const deadline = parseISO(campaign.review_deadline);
-          return date <= deadline && date >= new Date();
+          if (isSameDay(date, deadline)) return true;
         } catch {
-          return false;
+          // ignore parse error
         }
       }
 
-      return true;
+      // 3) 체험 가능 요일 (확정일이 없는 경우 리뷰마감일까지 표시)
+      if (!campaign.scheduled_date && campaign.available_days && campaign.available_days.length > 0) {
+        const dayOfWeek = format(date, 'EEE', { locale: ko });
+        const isAvailableDay = campaign.available_days.includes(dayOfWeek);
+        if (isAvailableDay && campaign.review_deadline) {
+          try {
+            const deadline = parseISO(campaign.review_deadline);
+            return date <= deadline && date >= new Date();
+          } catch {
+            return false;
+          }
+        }
+      }
+
+      return false;
     });
   };
-
 
   const renderHeader = () => {
     return (
       <div className="flex items-center justify-between mb-4">
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={() => setCurrentMonth(subMonths(currentMonth, 1))}
-        >
-          <ChevronLeft className="h-4 w-4" />
-        </Button>
-        <h2 className="text-lg font-semibold">
-          {format(currentMonth, 'yyyy년 M월', { locale: ko })}
-        </h2>
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={() => setCurrentMonth(addMonths(currentMonth, 1))}
-        >
-          <ChevronRight className="h-4 w-4" />
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setCurrentMonth(subMonths(currentMonth, 1))}
+            className="h-8 w-8"
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </Button>
+          <h2 className="text-base font-bold tracking-tight text-slate-800">
+            {format(currentMonth, 'yyyy년 M월', { locale: ko })}
+          </h2>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setCurrentMonth(addMonths(currentMonth, 1))}
+            className="h-8 w-8"
+          >
+            <ChevronRight className="h-4 w-4" />
+          </Button>
+        </div>
+
+        {/* Apple Reminders 스타일 범례 */}
+        <div className="flex items-center gap-3 text-xs text-slate-500">
+          <span className="flex items-center gap-1">
+            <Circle className="w-3 h-3 text-slate-400" /> 미완료
+          </span>
+          <span className="flex items-center gap-1 text-slate-400 line-through">
+            <CheckCircle2 className="w-3 h-3 text-emerald-600" /> 완료
+          </span>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setCurrentMonth(new Date())}
+            className="h-7 text-xs px-2"
+          >
+            오늘
+          </Button>
+        </div>
       </div>
     );
   };
 
-
   const renderDays = () => {
     const days = ['일', '월', '화', '수', '목', '금', '토'];
-    const colors = ['text-red-500', 'text-slate-700', 'text-slate-700', 'text-slate-700', 'text-slate-700', 'text-slate-700', 'text-blue-500'];
+    const colors = ['text-rose-500', 'text-slate-600', 'text-slate-600', 'text-slate-600', 'text-slate-600', 'text-slate-600', 'text-blue-500'];
     return (
-      <div className="grid grid-cols-7 gap-1 mb-2">
+      <div className="grid grid-cols-7 gap-1 mb-1">
         {days.map((day, idx) => (
-          <div key={day} className={`text-center text-xs font-medium py-2 ${colors[idx]}`}>
+          <div key={day} className={`text-center text-xs font-semibold py-1.5 ${colors[idx]}`}>
             {day}
           </div>
         ))}
       </div>
     );
   };
-
 
   const renderCells = () => {
     const monthStart = startOfMonth(currentMonth);
@@ -106,30 +134,91 @@ export default function MonthlyCalendar({ campaigns, onDateClick, selectedDate }
         const isToday = isSameDay(day, new Date());
 
         const dayOfWeek = day.getDay();
-        const dateColor = dayOfWeek === 0 ? 'text-red-500' : dayOfWeek === 6 ? 'text-blue-500' : '';
+        const dateColor = dayOfWeek === 0 ? 'text-rose-500' : dayOfWeek === 6 ? 'text-blue-500' : 'text-slate-700';
+
         days.push(
           <div
-            key={day}
-            className={`min-h-[60px] p-1 border-b border-slate-100 cursor-pointer transition-colors ${
-              !isCurrentMonth ? 'bg-slate-50 text-slate-400' : 'bg-white hover:bg-slate-50'
-            } ${isSelected ? 'bg-orange-50' : ''}`}
-            onClick={() => onDateClick(cloneDay)}
+            key={day.toISOString()}
+            className={`min-h-[88px] p-1.5 border border-slate-100 rounded-lg cursor-pointer transition-all flex flex-col justify-between ${
+              !isCurrentMonth ? 'bg-slate-50/60 text-slate-300' : 'bg-white hover:border-slate-300 hover:shadow-xs'
+            } ${isSelected ? 'ring-2 ring-orange-500 bg-orange-50/40' : ''}`}
+            onClick={() => onDateClick?.(cloneDay)}
           >
-            <div className={`text-xs font-medium mb-1 ${isToday ? 'text-orange-600' : dateColor}`}>
-              {formattedDate}
+            {/* 날짜 숫자 */}
+            <div className="flex items-center justify-between">
+              <span
+                className={`text-xs font-semibold flex items-center justify-center w-6 h-6 rounded-full ${
+                  isToday ? 'bg-orange-500 text-white font-bold' : isCurrentMonth ? dateColor : 'text-slate-300'
+                }`}
+              >
+                {formattedDate}
+              </span>
+              {campaignsOnDay.length > 0 && (
+                <span className="text-[10px] text-slate-400 font-medium tabular-nums">
+                  {campaignsOnDay.length}
+                </span>
+              )}
             </div>
-            <div className="space-y-0.5">
-              {campaignsOnDay.slice(0, 3).map((campaign, idx) => (
-                <div
-                  key={idx}
-                  className="text-[10px] bg-blue-100 text-blue-700 px-1 py-0.5 rounded truncate"
-                  title={campaign.name}
-                >
-                  {campaign.name}
-                </div>
-              ))}
+
+            {/* Apple Reminders 스타일 일정 목록 */}
+            <div className="space-y-1 mt-1 flex-1">
+              {campaignsOnDay.slice(0, 3).map((campaign) => {
+                const isDone = isCampaignCompleted(campaign);
+                const color = campaign.color || '#3b82f6';
+                let isScheduled = false;
+                let isDeadline = false;
+
+                try {
+                  if (campaign.scheduled_date) {
+                    isScheduled = isSameDay(cloneDay, parseISO(campaign.scheduled_date));
+                  }
+                  if (campaign.review_deadline) {
+                    isDeadline = isSameDay(cloneDay, parseISO(campaign.review_deadline));
+                  }
+                } catch {
+                  // ignore
+                }
+
+                return (
+                  <div
+                    key={campaign.id}
+                    onClick={(e) => {
+                      if (onSelectCampaign) {
+                        e.stopPropagation();
+                        onSelectCampaign(campaign);
+                      }
+                    }}
+                    className={`text-[11px] leading-tight px-1.5 py-1 rounded-md flex items-center gap-1.5 transition-all truncate border select-none ${
+                      isDone
+                        ? 'opacity-40 line-through bg-slate-100 border-slate-200 text-slate-500'
+                        : 'font-semibold text-slate-900 border-transparent hover:shadow-sm'
+                    }`}
+                    style={{
+                      backgroundColor: isDone ? undefined : `${color}18`,
+                      borderLeftWidth: '3px',
+                      borderLeftColor: color,
+                    }}
+                    title={`${campaign.name} (${isDone ? '완료' : '진행중'})`}
+                  >
+                    {isDone ? (
+                      <CheckCircle2 className="w-3 h-3 shrink-0 text-emerald-600" />
+                    ) : (
+                      <Circle className="w-3 h-3 shrink-0" style={{ color }} />
+                    )}
+                    <span className="truncate flex-1">{campaign.name}</span>
+                    {isScheduled && !isDone && (
+                      <span className="text-[9px] shrink-0 text-orange-600 font-normal">방문</span>
+                    )}
+                    {isDeadline && !isScheduled && !isDone && (
+                      <span className="text-[9px] shrink-0 text-rose-500 font-normal">마감</span>
+                    )}
+                  </div>
+                );
+              })}
               {campaignsOnDay.length > 3 && (
-                <div className="text-[10px] text-slate-500">+{campaignsOnDay.length - 3}</div>
+                <div className="text-[10px] text-slate-400 font-medium pl-1">
+                  +{campaignsOnDay.length - 3}개 더보기
+                </div>
               )}
             </div>
           </div>
@@ -137,7 +226,7 @@ export default function MonthlyCalendar({ campaigns, onDateClick, selectedDate }
         day = addDays(day, 1);
       }
       rows.push(
-        <div key={day} className="grid grid-cols-7 gap-1">
+        <div key={day.toISOString()} className="grid grid-cols-7 gap-1">
           {days}
         </div>
       );
@@ -147,9 +236,8 @@ export default function MonthlyCalendar({ campaigns, onDateClick, selectedDate }
     return <div className="space-y-1">{rows}</div>;
   };
 
-
   return (
-    <div className="bg-white rounded-lg p-4">
+    <div className="bg-white rounded-xl border border-slate-200/80 p-4 shadow-xs">
       {renderHeader()}
       {renderDays()}
       {renderCells()}

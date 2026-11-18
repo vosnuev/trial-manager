@@ -13,6 +13,20 @@ import { ko } from 'date-fns/locale';
 import { localServer } from '@/api/localServer';
 
 const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
+
+// 체험단별 색깔 팔레트 (10색)
+const CAMPAIGN_COLORS = [
+  { label: '빨강',  value: '#ef4444' },
+  { label: '주황',  value: '#f97316' },
+  { label: '노랑',  value: '#eab308' },
+  { label: '초록',  value: '#22c55e' },
+  { label: '하늘',  value: '#06b6d4' },
+  { label: '파랑',  value: '#3b82f6' },
+  { label: '보라',  value: '#8b5cf6' },
+  { label: '분홍',  value: '#ec4899' },
+  { label: '민트',  value: '#14b8a6' },
+  { label: '회색',  value: '#6b7280' },
+];
 const DEFAULT_PLATFORMS = ['리뷰노트', '디너의 여왕', '강남맛집'];
 const STATIONS = [
   '강남', '역삼', '선릉', '신논현', '논현', '압구정', '청담',
@@ -85,6 +99,7 @@ export default function CampaignForm({ onSubmit, initialData, onCancel }) {
       images: [],
       review_completed: false,
       contact: '',
+      color: '#6b7280',
     });
     const [keywordInput, setKeywordInput] = useState('');
     const [extractError, setExtractError] = useState('');
@@ -356,6 +371,27 @@ export default function CampaignForm({ onSubmit, initialData, onCancel }) {
             placeholder="이름을 입력하세요"
             required
           />
+        </div>
+
+        {/* 체험단 색깔 */}
+        <div className="space-y-1.5">
+          <Label className="text-sm font-medium">색깔</Label>
+          <div className="flex gap-2 flex-wrap">
+            {CAMPAIGN_COLORS.map(({ label, value }) => (
+              <button
+                key={value}
+                type="button"
+                title={label}
+                onClick={() => handleChange('color', value)}
+                className={`w-7 h-7 rounded-full border-2 transition-transform ${
+                  (formData.color || '#6b7280') === value
+                    ? 'border-slate-800 scale-110'
+                    : 'border-transparent hover:scale-105'
+                }`}
+                style={{ backgroundColor: value }}
+              />
+            ))}
+          </div>
         </div>
 
         <div className="space-y-1.5">

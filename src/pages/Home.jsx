@@ -152,10 +152,11 @@ export default function Home() {
       // 주소로 좌표 가져오기
       let latitude = data.latitude;
       let longitude = data.longitude;
-      if (data.visit_address && !latitude) {
+      if (!latitude && (data.visit_address || data.name)) {
         try {
+          const query = data.visit_address || data.name;
           const geoResult = await base44.integrations.Core.InvokeLLM({
-            prompt: `다음 한국 주소의 정확한 위도와 경도를 알려줘: "${data.visit_address}"`,
+            prompt: `다음 한국 주소의 정확한 위도와 경도를 알려줘: "${query}"`,
             add_context_from_internet: true,
             response_json_schema: {
               type: 'object',

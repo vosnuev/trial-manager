@@ -2,7 +2,7 @@ import React from 'react';
 import { format, parseISO } from 'date-fns';
 import { ko } from 'date-fns/locale';
 import {
-  CalendarDays, Home, KanbanSquare, Map, PenLine, Plus, Search,
+  CalendarDays, Home, KanbanSquare, Map, PenLine, Plus, Search, CheckCircle2, Circle,
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -158,36 +158,112 @@ export default function CampaignDashboard({
                 </div>
               </div>
               <div className="border-t border-[#e5e3df]">
-                {filteredCampaigns.length === 0 ? <p className="py-12 text-center text-sm text-[#7c7c82]">표시할 캠페인이 없습니다.</p> : filteredCampaigns.map(campaign => (
-                  <article key={campaign.id} tabIndex={0} role="button" onClick={() => onSelect(campaign)} onKeyDown={event => event.key === 'Enter' && onSelect(campaign)} className="group grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-4 border-b border-[#efedea] px-2.5 py-3 transition hover:bg-[#f5f4f1] sm:grid-cols-[minmax(0,1fr)_auto_auto]">
-                    <div className="min-w-0">
-                      <h3 className="flex items-center gap-2 text-sm font-semibold"><span className={`h-[7px] w-[7px] shrink-0 rounded-full ${BOARD_COLUMNS.find(column => column.id === boardColumnOf(campaign))?.dot}`} />{campaign.name}</h3>
-                      <p className="mt-1 truncate text-[11px] text-[#5f5f66]">{channelLabel(campaign)} · {campaign.blog_status || '미작성'} · {stationOf(campaign)}</p>
-                    </div>
-                    <div className="text-right text-xs tabular-nums"><strong className="block font-semibold">{shortDate(campaign.review_deadline)}</strong><span className="text-[#7c7c82]">{campaign.visited ? '체험 완료' : '체험 전'}</span></div>
-                    <div className="hidden gap-1 opacity-0 transition group-hover:opacity-100 sm:flex">
-                      <button onClick={event => { event.stopPropagation(); onEdit(campaign); }} className="rounded px-2 py-1 text-[11px] hover:bg-white">수정</button>
-                      <button onClick={event => { event.stopPropagation(); onDelete(campaign.id); }} className="rounded px-2 py-1 text-[11px] text-red-600 hover:bg-white">삭제</button>
-                    </div>
-                  </article>
-                ))}
+                {filteredCampaigns.length === 0 ? <p className="py-12 text-center text-sm text-[#7c7c82]">표시할 캠페인이 없습니다.</p> : filteredCampaigns.map(campaign => {
+                  const isDone = !!campaign.visited;
+                  const itemColor = campaign.color || '#6b7280';
+                  return (
+                    <article key={campaign.id} tabIndex={0} role="button" onClick={() => onSelect(campaign)} onKeyDown={event => event.key === 'Enter' && onSelect(campaign)} className={`group grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-4 border-b border-[#efedea] px-2.5 py-3 transition hover:bg-[#f5f4f1] sm:grid-cols-[minmax(0,1fr)_auto_auto] relative pl-4 ${isDone ? 'opacity-55' : ''}`}>
+                      <div className="absolute left-0 top-2 bottom-2 w-1 rounded-r" style={{ backgroundColor: itemColor }} />
+                      <div className="min-w-0">
+                        <h3 className={`flex items-center gap-2 text-sm font-semibold ${isDone ? 'line-through text-slate-500' : 'text-slate-900'}`}>
+                          {isDone ? <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" /> : <Circle className="w-4 h-4 shrink-0" style={{ color: itemColor }} />}
+                          <span className="truncate">{campaign.name}</span>
+                        </h3>
+                        <p className="mt-1 truncate text-[11px] text-[#5f5f66]">{channelLabel(campaign)} · {campaign.blog_status || '미작성'} · {stationOf(campaign)}</p>
+                      </div>
+                      <div className="text-right text-xs tabular-nums"><strong className="block font-semibold">{shortDate(campaign.review_deadline)}</strong><span className={isDone ? 'text-emerald-600 font-medium' : 'text-[#7c7c82]'}>{isDone ? '체험 완료' : '체험 전'}</span></div>
+                      <div className="hidden gap-1 opacity-0 transition group-hover:opacity-100 sm:flex">
+                        <button onClick={event => { event.stopPropagation(); onEdit(campaign); }} className="rounded px-2 py-1 text-[11px] hover:bg-white">수정</button>
+                        <button onClick={event => { event.stopPropagation(); onDelete(campaign.id); }} className="rounded px-2 py-1 text-[11px] text-red-600 hover:bg-white">삭제</button>
+                      </div>
+                    </article>
+                  );
+                })}
               </div>
             </section>
           )}
 
-          {activeTab === 'schedule' && <MonthlyCalendar campaigns={campaigns} onDateClick={setSelectedDate} selectedDate={selectedDate} />}
-          {activeTab === 'schedule' && selectedDate && <div className="mt-4 border-t border-[#e5e3df] pt-4"><h2 className="mb-2 text-sm font-semibold">{format(selectedDate, 'M월 d일 (EEE)', { locale: ko })}</h2>{campaignsForSelectedDate.length ? campaignsForSelectedDate.map(campaign => <button key={campaign.id} onClick={() => onSelect(campaign)} className="block w-full border-b border-[#efedea] px-2 py-3 text-left text-sm hover:bg-[#f5f4f1]">{campaign.name}</button>) : <p className="text-xs text-[#7c7c82]">이 날짜에 예정된 체험단이 없습니다.</p>}</div>}
+          {activeTab === 'schedule' && <MonthlyCalendar campaigns={campaigns} onDateClick={setSelectedDate} selectedDate={selectedDate} onSelectCampaign={onSelect} />}
+          {activeTab === 'schedule' && selectedDate && (
+            <div className="mt-4 border-t border-[#e5e3df] pt-4">
+              <h2 className="mb-2 text-sm font-semibold">{format(selectedDate, 'M월 d일 (EEE)', { locale: ko })}</h2>
+              {campaignsForSelectedDate.length ? (
+                <div className="space-y-2">
+                  {campaignsForSelectedDate.map(campaign => {
+                    const isDone = !!campaign.visited;
+                    const itemColor = campaign.color || '#6b7280';
+                    return (
+                      <button
+                        key={campaign.id}
+                        onClick={() => onSelect(campaign)}
+                        className={`flex items-center justify-between w-full rounded-lg border border-[#efedea] px-3 py-2.5 text-left text-sm transition hover:bg-[#f5f4f1] ${isDone ? 'opacity-55' : ''}`}
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: itemColor }} />
+                          {isDone ? <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" /> : <Circle className="w-4 h-4 shrink-0" style={{ color: itemColor }} />}
+                          <span className={`font-semibold truncate ${isDone ? 'line-through text-slate-500' : 'text-slate-900'}`}>{campaign.name}</span>
+                          {campaign.provided_service && <span className="text-xs text-slate-500 truncate">({campaign.provided_service})</span>}
+                        </div>
+                        <span className="text-xs text-slate-500 shrink-0">{campaign.scheduled_time || shortDate(campaign.scheduled_date)}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="text-xs text-[#7c7c82]">이 날짜에 예정된 체험단이 없습니다.</p>
+              )}
+            </div>
+          )}
 
           {activeTab === 'board' && (
             <div className="grid gap-3 xl:grid-cols-4">
               {BOARD_COLUMNS.map(column => {
                 const items = filteredCampaigns.filter(campaign => boardColumnOf(campaign) === column.id);
-                return <section key={column.id} className="rounded-lg bg-[#f5f4f1] p-3"><header className="mb-3 flex items-center justify-between"><h2 className="flex items-center gap-2 text-xs font-semibold"><span className={`h-2 w-2 rounded-full ${column.dot}`} />{column.title}</h2><span className="text-xs tabular-nums text-[#7c7c82]">{items.length}</span></header><div className="space-y-2">{items.length ? items.map(campaign => <article key={campaign.id} onClick={() => onSelect(campaign)} className="cursor-pointer rounded-md border border-[#e5e3df] bg-white p-3 transition hover:-translate-y-0.5 hover:shadow-sm"><h3 className="text-sm font-semibold">{campaign.name}</h3><p className="mt-1 text-[11px] text-[#5f5f66]">{channelLabel(campaign)} · {campaign.blog_status || '미작성'}</p><dl className="mt-3 space-y-1 text-[11px]"><div className="flex justify-between gap-2"><dt className="text-[#7c7c82]">마감</dt><dd>{shortDate(campaign.review_deadline)}</dd></div><div className="flex justify-between gap-2"><dt className="text-[#7c7c82]">방문</dt><dd className="truncate">{shortDate(campaign.scheduled_date)}</dd></div><div className="flex justify-between gap-2"><dt className="text-[#7c7c82]">역</dt><dd className="truncate">{stationOf(campaign)}</dd></div></dl></article>) : <p className="rounded-md border border-dashed border-[#d7d3ce] py-8 text-center text-[11px] text-[#7c7c82]">아직 카드가 없어요</p>}</div></section>;
+                return (
+                  <section key={column.id} className="rounded-lg bg-[#f5f4f1] p-3">
+                    <header className="mb-3 flex items-center justify-between">
+                      <h2 className="flex items-center gap-2 text-xs font-semibold"><span className={`h-2 w-2 rounded-full ${column.dot}`} />{column.title}</h2>
+                      <span className="text-xs tabular-nums text-[#7c7c82]">{items.length}</span>
+                    </header>
+                    <div className="space-y-2">
+                      {items.length ? items.map(campaign => {
+                        const isDone = !!campaign.visited;
+                        const itemColor = campaign.color || '#6b7280';
+                        return (
+                          <article
+                            key={campaign.id}
+                            onClick={() => onSelect(campaign)}
+                            className={`cursor-pointer rounded-md border border-[#e5e3df] bg-white p-3 transition hover:-translate-y-0.5 hover:shadow-sm relative overflow-hidden pl-3.5 ${isDone ? 'opacity-55' : ''}`}
+                          >
+                            <div className="absolute left-0 top-0 bottom-0 w-1 rounded-l" style={{ backgroundColor: itemColor }} />
+                            <div className="flex items-center gap-1.5">
+                              {isDone ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" /> : <Circle className="w-3.5 h-3.5 shrink-0" style={{ color: itemColor }} />}
+                              <h3 className={`text-sm font-semibold truncate ${isDone ? 'line-through text-slate-500' : 'text-slate-900'}`}>{campaign.name}</h3>
+                            </div>
+                            <p className="mt-1 text-[11px] text-[#5f5f66]">{channelLabel(campaign)} · {campaign.blog_status || '미작성'}</p>
+                            <dl className="mt-3 space-y-1 text-[11px]">
+                              <div className="flex justify-between gap-2"><dt className="text-[#7c7c82]">마감</dt><dd>{shortDate(campaign.review_deadline)}</dd></div>
+                              <div className="flex justify-between gap-2"><dt className="text-[#7c7c82]">방문</dt><dd className="truncate">{shortDate(campaign.scheduled_date)}</dd></div>
+                              <div className="flex justify-between gap-2"><dt className="text-[#7c7c82]">역</dt><dd className="truncate">{stationOf(campaign)}</dd></div>
+                            </dl>
+                          </article>
+                        );
+                      }) : (
+                        <p className="rounded-md border border-dashed border-[#d7d3ce] py-8 text-center text-[11px] text-[#7c7c82]">아직 카드가 없어요</p>
+                      )}
+                    </div>
+                  </section>
+                );
               })}
             </div>
           )}
 
-          {activeTab === 'map' && <CampaignMap campaigns={campaigns.filter(campaign => campaign.latitude && campaign.longitude)} />}
+          {activeTab === 'map' && (
+            <CampaignMap
+              campaigns={campaigns.filter(campaign => campaign.latitude && campaign.longitude)}
+              onSelectCampaign={onSelect}
+            />
+          )}
         </main>
 
         <aside className="hidden border-l border-[#e5e3df] px-5 py-7 lg:block">
@@ -195,7 +271,7 @@ export default function CampaignDashboard({
           <section className="mt-6 border-t border-[#e5e3df] pt-4">
             <h2 className="mb-2 text-[10px] font-semibold tracking-[0.06em] text-[#7c7c82]">리마인더</h2>
             <div className="space-y-0">
-              {scheduled.slice(0, 3).map(campaign => <button key={campaign.id} onClick={() => onSelect(campaign)} className="flex w-full gap-2 border-b border-[#efedea] py-2.5 text-left"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#1f8fae]" /><span><strong className="block text-xs">{shortDate(campaign.scheduled_date)} {campaign.scheduled_time || ''}</strong><span className="text-[11px] text-[#5f5f66]">{campaign.name} 방문</span></span></button>)}
+              {scheduled.slice(0, 3).map(campaign => <button key={campaign.id} onClick={() => onSelect(campaign)} className="flex w-full gap-2 border-b border-[#efedea] py-2.5 text-left"><span className="mt-1.5 h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: campaign.color || '#1f8fae' }} /><span><strong className="block text-xs">{shortDate(campaign.scheduled_date)} {campaign.scheduled_time || ''}</strong><span className="text-[11px] text-[#5f5f66]">{campaign.name} 방문</span></span></button>)}
               {!scheduled.length && <p className="text-[11px] text-[#7c7c82]">예정된 방문이 없습니다.</p>}
             </div>
           </section>
