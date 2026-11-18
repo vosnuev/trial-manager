@@ -1,0 +1,11 @@
+{
+  "framework": "vite",
+  "buildCommand": "vite build",
+  "outputDirectory": "dist",
+  "rewrites": [
+    { "source": "/local-api/health", "destination": "/api/health" },
+    { "source": "/local-api/api/db/:path*", "destination": "/api/db/:path*" },
+    { "source": "/local-api/(.*)", "destination": "/api/local-server-fallback" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}
