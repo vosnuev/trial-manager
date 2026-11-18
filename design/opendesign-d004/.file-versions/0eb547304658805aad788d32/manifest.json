@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "fileName": "index.html",
-  "currentVersionId": "be12ec51-605e-4d8a-b07f-9c0fa330fbf4",
+  "currentVersionId": "f6fccd62-2bcf-4717-b1d9-02a67a399899",
   "entries": [
     {
       "id": "0fab263c-1717-41f7-9314-f7a03f728958",
@@ -240,8 +240,53 @@
       "mime": "text/html; charset=utf-8",
       "kind": "html",
       "contentPath": "0016-be12ec51-605e-4d8a-b07f-9c0fa330fbf4.html",
-      "contentDigest": "5f155142c6b5c52dc41e937ddd32df5695556c80ad2a2648b02248496bfde98e",
-      "promptSource": "message"
+      "promptSource": "message",
+      "contentDigest": "5f155142c6b5c52dc41e937ddd32df5695556c80ad2a2648b02248496bfde98e"
+    },
+    {
+      "id": "8e254423-6c1a-4bde-887d-7c0ec30deafc",
+      "fileName": "index.html",
+      "version": 17,
+      "label": "Version 17",
+      "createdAt": 1795035695865,
+      "source": "ai",
+      "prompt": "[form answers — ai-model-confirm]\n- 무료 AI 모델은 무엇으로 연결할까요?: Grok [value: grok]",
+      "size": 32801,
+      "mime": "text/html; charset=utf-8",
+      "kind": "html",
+      "contentPath": "0017-8e254423-6c1a-4bde-887d-7c0ec30deafc.html",
+      "promptSource": "message",
+      "contentDigest": "8e856595e0d2cc782ea090a47254576d5bb60aeda092d6e7a4ac4fbdf6861e3b"
+    },
+    {
+      "id": "bb94c0f5-acd8-4bff-84a6-c452b1fa397a",
+      "fileName": "index.html",
+      "version": 18,
+      "label": "Version 18",
+      "createdAt": 1795035922559,
+      "source": "ai",
+      "prompt": "그리고 체험단 추가하는 그 화면이 너무 안예뻐. 컬러감이나 분위기 등을 전체적인 톤앤 매너에 ㅁ맞게 바꿔줘. 그리고 모바일에서 캘린더가 깨져. 한 눈에 캘린더처럼 보이게 해줘. 모바일에서 보드는 4개 캠페인 그 아래에 버튼이 있으면 좋겠어 체험전, 체험완료, 글 작성중 버튼 아니면 왼쪽에 목차가 뜨듯이 그 노션이나 에버노트에 제목으로 입력된 것들은 마치 제목이 목차처럼 오른쪽에 슬라이드로 떠서 그거 누르면 해당하는 곳으로 갈 수 있도록 그리고 체험전ㄴ, 체험완료, 글 작성중인게 뚜렷하게 보이도록 뒤에 배경을 넣든가 글씨크기 키우고, 글자 색을 왼쪽 점 색깔에 맞게 바꿔. 홈ㅁ에서 사진ㅊㅊ처럼 ㅇ왼쪽에 체크표시로 할 수 있었으면 좋겠어. 홈에서 바로바로 체크 표시하게, 그리고 캘린더에서도 내가 캘린더에서 바로 체크할 수 있도록. 근데 이제 캘린더에서는 1번 누르면 내가 다녀온거고, 2번 동그라미 누르면 블로그까지 작성완료한걸로 되어야해.",
+      "size": 33178,
+      "mime": "text/html; charset=utf-8",
+      "kind": "html",
+      "contentPath": "0018-bb94c0f5-acd8-4bff-84a6-c452b1fa397a.html",
+      "promptSource": "message",
+      "contentDigest": "06e962e07e9a8869eef5e979d7156d49fb87dcb21eae56e433a78ea78001169a"
+    },
+    {
+      "id": "f6fccd62-2bcf-4717-b1d9-02a67a399899",
+      "fileName": "index.html",
+      "version": 19,
+      "label": "Move element",
+      "createdAt": 1795036152565,
+      "source": "manual",
+      "prompt": null,
+      "size": 33643,
+      "mime": "text/html; charset=utf-8",
+      "kind": "html",
+      "contentPath": "0019-f6fccd62-2bcf-4717-b1d9-02a67a399899.html",
+      "contentDigest": "51579a753425f148dd43b1acbbe0400d9443ca13695f30e8f5a3a4984b94d2ca",
+      "promptSource": "manual"
     }
   ]
 }
