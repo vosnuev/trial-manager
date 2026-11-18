@@ -1,0 +1,2293 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>체험단 관리 – Trial Manager Blog</title>
+  <style>
+    :root {
+      --color-orange: #f97316;
+      --color-orange-light: #fed7aa;
+      --color-orange-medium: #fb923c;
+      --color-purple: #7c3aed;
+      --color-purple-light: #ede9fe;
+      --color-white: #ffffff;
+      --color-slate-50: #f8fafc;
+      --color-slate-100: #f1f5f9;
+      --color-slate-200: #e2e8f0;
+      --color-slate-400: #94a3b8;
+      --color-slate-600: #475569;
+      --color-slate-900: #0f172a;
+
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.1);
+      --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08);
+      --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.1);
+
+      --radius: 8px;
+      --radius-lg: 12px;
+
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen", "Ubuntu", "Cantarell", "Noto Sans CJK KR", sans-serif;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--color-white);
+      color: var(--color-slate-900);
+      line-height: 1.6;
+    }
+
+    /* ===== LAYOUT ===== */
+    .app-container {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      background-color: var(--color-slate-50);
+    }
+
+    .app-header {
+      background-color: var(--color-white);
+      border-bottom: 1px solid var(--color-slate-200);
+      padding: 16px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .app-header-brand {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--color-slate-900);
+    }
+
+    .app-header-brand span {
+      color: var(--color-orange);
+    }
+
+    .app-header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: flex-end;
+    }
+
+    .app-content {
+      flex: 1;
+      padding: 32px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    /* ===== BUTTONS ===== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 16px;
+      border: none;
+      border-radius: var(--radius);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-family: var(--font-sans);
+    }
+
+    .btn-primary {
+      background-color: var(--color-orange);
+      color: var(--color-white);
+    }
+
+    .btn-primary:hover {
+      background-color: #ea580c;
+    }
+
+    .btn-secondary {
+      background-color: var(--color-slate-100);
+      color: var(--color-slate-900);
+      border: 1px solid var(--color-slate-200);
+    }
+
+    .btn-secondary:hover {
+      background-color: var(--color-slate-200);
+    }
+
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 13px;
+    }
+
+    /* ===== BADGES ===== */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .badge-blog {
+      background-color: #e0f2fe;
+      color: #0369a1;
+    }
+
+    .badge-reels {
+      background-color: #fce7f3;
+      color: #be185d;
+    }
+
+    .badge-clip {
+      background-color: #fef3c7;
+      color: #b45309;
+    }
+
+    .badge-status-drafted {
+      background-color: #f0fdf4;
+      color: #166534;
+    }
+
+    .badge-status-writing {
+      background-color: #fef3c7;
+      color: #92400e;
+    }
+
+    .badge-status-completed {
+      background-color: #e0f2fe;
+      color: #0369a1;
+    }
+
+    .badge-status-published {
+      background-color: #dcfce7;
+      color: #166534;
+    }
+
+    .badge-visited {
+      background-color: var(--color-orange-light);
+      color: #9a3412;
+    }
+
+    .badge-station {
+      background-color: #e5e7eb;
+      color: var(--color-slate-900);
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    /* ===== DASHBOARD ===== */
+    .dashboard-header {
+      margin-bottom: 32px;
+    }
+
+    .dashboard-title {
+      font-size: 32px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: var(--color-slate-900);
+    }
+
+    .dashboard-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .campaign-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+      gap: 20px;
+      margin-bottom: 32px;
+    }
+
+    .campaign-card {
+      background-color: var(--color-white);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-md);
+      transition: all 0.2s ease;
+      cursor: pointer;
+      border: 1px solid var(--color-slate-100);
+    }
+
+    .campaign-card:hover {
+      box-shadow: var(--shadow-lg);
+      transform: translateY(-2px);
+    }
+
+    .campaign-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 12px;
+    }
+
+    .campaign-card-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--color-slate-900);
+    }
+
+    .campaign-card-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .campaign-card-info {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 16px;
+      font-size: 13px;
+      color: var(--color-slate-600);
+    }
+
+    .campaign-card-info-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .campaign-card-deadline {
+      font-weight: 600;
+      color: var(--color-orange);
+    }
+
+    .campaign-card-stations {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-bottom: 12px;
+    }
+
+    .campaign-card-actions {
+      display: flex;
+      gap: 8px;
+      border-top: 1px solid var(--color-slate-100);
+      padding-top: 12px;
+    }
+
+    .campaign-card-actions button {
+      flex: 1;
+    }
+
+    /* ===== CALENDAR ===== */
+    .calendar-container {
+      background-color: var(--color-white);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-md);
+      width: 100%;
+      max-width: 320px;
+      height: fit-content;
+      position: sticky;
+      top: 32px;
+    }
+
+    .calendar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      font-weight: 700;
+    }
+
+    .calendar-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      margin-bottom: 8px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--color-slate-600);
+    }
+
+    .calendar-days {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+    }
+
+    .calendar-day {
+      aspect-ratio: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      border-radius: 4px;
+      color: var(--color-slate-600);
+      position: relative;
+    }
+
+    .calendar-day.has-events {
+      background-color: var(--color-orange-light);
+      color: var(--color-slate-900);
+      font-weight: 600;
+    }
+
+    .calendar-day.selected {
+      background-color: var(--color-orange);
+      color: var(--color-white);
+      font-weight: 700;
+    }
+
+    .calendar-day.other-month {
+      color: var(--color-slate-200);
+    }
+
+    /* ===== MODAL ===== */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: rgba(0, 0, 0, 0.5);
+      z-index: 1000;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .modal {
+      background-color: var(--color-white);
+      border-radius: var(--radius-lg);
+      max-height: 90vh;
+      width: 90%;
+      max-width: 900px;
+      overflow-y: auto;
+      box-shadow: var(--shadow-lg);
+      animation: slideUp 0.3s ease;
+    }
+
+    @keyframes slideUp {
+      from {
+        transform: translateY(20px);
+        opacity: 0;
+      }
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 24px;
+      border-bottom: 1px solid var(--color-slate-100);
+      position: sticky;
+      top: 0;
+      background-color: var(--color-white);
+      z-index: 10;
+    }
+
+    .modal-title {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--color-slate-900);
+    }
+
+    .modal-close {
+      background: none;
+      border: none;
+      font-size: 24px;
+      cursor: pointer;
+      color: var(--color-slate-600);
+      padding: 0;
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--radius);
+      transition: all 0.2s ease;
+    }
+
+    .modal-close:hover {
+      background-color: var(--color-slate-100);
+      color: var(--color-slate-900);
+    }
+
+    .modal-body {
+      padding: 24px;
+    }
+
+    /* ===== CAMPAIGN DETAIL ===== */
+    .campaign-detail-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      margin-bottom: 24px;
+    }
+
+    .campaign-detail-section {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .campaign-detail-label {
+      margin-bottom: 6px;
+      color: #c2410c;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0;
+      line-height: 1.4;
+      text-transform: none;
+    }
+
+    .campaign-detail-value {
+      font-size: 14px;
+      color: var(--color-slate-900);
+    }
+
+    .campaign-detail-inline-edit {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .campaign-detail-inline-edit input {
+      flex: 1;
+      padding: 8px 12px;
+      border: 1px solid var(--color-slate-200);
+      border-radius: var(--radius);
+      font-family: var(--font-sans);
+      font-size: 14px;
+    }
+
+    .campaign-detail-inline-edit input:focus {
+      outline: none;
+      border-color: var(--color-orange);
+      box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.1);
+    }
+
+    .campaign-detail-inline-edit input[type="checkbox"] {
+      flex: 0 0 auto;
+      width: 18px;
+      height: 18px;
+      padding: 0;
+      accent-color: var(--color-orange);
+      cursor: pointer;
+    }
+
+    .naver-map-info {
+      background-color: var(--color-slate-50);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-top: 12px;
+      border: 1px solid var(--color-slate-200);
+    }
+
+    .naver-map-info-title {
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: var(--color-slate-900);
+    }
+
+    .naver-map-info-row {
+      font-size: 13px;
+      color: var(--color-slate-600);
+      margin-bottom: 8px;
+    }
+
+    .naver-map-info-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .naver-map-amenities {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 8px;
+    }
+
+    /* ===== BLOG WORKSPACE ===== */
+    .blog-workspace {
+      display: grid;
+      grid-template-columns: minmax(150px, 200px) minmax(0, 1fr) minmax(250px, 280px);
+      gap: 24px;
+      min-height: 600px;
+    }
+
+    .blog-main,
+    .dashboard-layout > div {
+      min-width: 0;
+    }
+
+    .blog-sidebar-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .blog-step {
+      padding: 12px 16px;
+      border-radius: var(--radius);
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      transition: all 0.2s ease;
+      color: var(--color-slate-600);
+      border-left: 3px solid transparent;
+    }
+
+    .blog-step.active {
+      background-color: var(--color-orange-light);
+      color: var(--color-orange);
+      border-left-color: var(--color-orange);
+    }
+
+    .blog-step:hover {
+      background-color: var(--color-slate-100);
+    }
+
+    .blog-main {
+      background-color: var(--color-white);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      border: 1px solid var(--color-slate-200);
+    }
+
+    .blog-step-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 16px;
+      color: var(--color-slate-900);
+    }
+
+    .blog-photo-upload {
+      border: 2px dashed var(--color-slate-300);
+      border-radius: var(--radius-lg);
+      padding: 32px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .blog-photo-upload:hover {
+      border-color: var(--color-orange);
+      background-color: var(--color-orange-light);
+    }
+
+    .blog-photo-upload-text {
+      color: var(--color-slate-600);
+      font-size: 13px;
+    }
+
+    .blog-textarea {
+      width: 100%;
+      min-height: 200px;
+      padding: 12px;
+      border: 1px solid var(--color-slate-200);
+      border-radius: var(--radius);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      resize: vertical;
+    }
+
+    .blog-textarea:focus {
+      outline: none;
+      border-color: var(--color-orange);
+      box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.1);
+    }
+
+    .blog-right-sidebar {
+      background-color: var(--color-slate-50);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      border: 1px solid var(--color-slate-200);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      height: fit-content;
+      position: sticky;
+      top: 32px;
+    }
+
+    .blog-sidebar-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .blog-sidebar-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--color-slate-600);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .blog-requirement {
+      font-size: 12px;
+      color: var(--color-slate-600);
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+    }
+
+    .blog-requirement input[type="checkbox"] {
+      margin-top: 2px;
+      cursor: pointer;
+    }
+
+    /* ===== MAIN LAYOUT GRID ===== */
+    .dashboard-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(280px, 320px);
+      gap: 32px;
+      align-items: start;
+    }
+
+    /* ===== BLOG WORKSPACE GRID ===== */
+    .blog-workspace-layout {
+      display: grid;
+      grid-template-columns: 200px 1fr 280px;
+      gap: 24px;
+      min-height: 600px;
+    }
+
+    /* ===== REDESIGNED HOME ===== */
+    .home-shell {
+      display: grid;
+      grid-template-columns: 200px minmax(0, 1fr) 280px;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .app-header-meta {
+      color: var(--color-slate-600);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .home-sidebar,
+    .home-right-rail {
+      position: sticky;
+      top: 24px;
+    }
+
+    .home-sidebar {
+      display: flex;
+      min-height: calc(100vh - 137px);
+      flex-direction: column;
+      padding: 20px 16px;
+      border: 1px solid var(--color-slate-200);
+      border-radius: 16px;
+      background: var(--color-white);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .sidebar-label {
+      margin: 0 8px 12px;
+      color: var(--color-slate-400);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .sidebar-nav {
+      display: grid;
+      gap: 6px;
+    }
+
+    .sidebar-link {
+      display: flex;
+      min-height: 44px;
+      align-items: center;
+      gap: 10px;
+      padding: 0 12px;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--color-slate-600);
+      font: 600 14px var(--font-sans);
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .sidebar-link.active {
+      background: var(--color-orange-light);
+      color: #9a3412;
+    }
+
+    .sidebar-link:hover:not(.active) {
+      background: var(--color-slate-100);
+    }
+
+    .sidebar-link:focus-visible,
+    .sidebar-status-action:focus-visible {
+      outline: 2px solid var(--color-orange);
+      outline-offset: 2px;
+    }
+
+    .sidebar-link svg {
+      flex: 0 0 auto;
+    }
+
+    .sidebar-status {
+      margin-top: auto;
+      padding: 16px;
+      border-radius: 12px;
+      background: var(--color-purple-light);
+      color: #5b21b6;
+      font-size: 13px;
+    }
+
+    .sidebar-status-label {
+      display: block;
+      margin-bottom: 6px;
+      color: #6d28d9;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .sidebar-status strong {
+      display: block;
+      color: #4c1d95;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .sidebar-status span {
+      display: block;
+      margin-top: 4px;
+      color: #6d28d9;
+      font-size: 12px;
+    }
+
+    .sidebar-status-action {
+      display: inline-flex;
+      min-height: 32px;
+      align-items: center;
+      margin-top: 12px;
+      padding: 0 10px;
+      border: 1px solid #c4b5fd;
+      border-radius: 8px;
+      background: var(--color-white);
+      color: #5b21b6;
+      font: 700 12px var(--font-sans);
+      cursor: pointer;
+    }
+
+    .sidebar-status-action:hover {
+      border-color: #8b5cf6;
+    }
+
+    .home-main {
+      min-width: 0;
+    }
+
+    .dashboard-hero {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 10px;
+      align-items: center;
+      overflow: hidden;
+      margin-bottom: 12px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      background-color: #111827;
+      background-image: radial-gradient(circle at 92% 8%, rgba(249, 115, 22, 0.38), transparent 58%);
+      color: var(--color-white);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .hero-copy {
+      display: flex;
+      min-width: 0;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 2px 10px;
+    }
+
+    .hero-eyebrow {
+      display: none;
+    }
+
+    .dashboard-hero h1 {
+      margin: 0;
+      font-size: 16px;
+      line-height: 1.35;
+      letter-spacing: 0;
+    }
+
+    .dashboard-hero .hero-sub {
+      margin: 0;
+      color: #cbd5e1;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+
+    .hero-actions .btn {
+      min-height: 30px;
+      padding: 0 10px;
+      border-radius: 6px;
+      font-size: 11px;
+    }
+
+    .hero-actions .btn-secondary {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--color-white);
+      border-color: rgba(255, 255, 255, 0.24);
+    }
+
+    .hero-actions .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .summary-grid {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 4px 24px;
+      margin-bottom: 16px;
+    }
+
+    .summary-card {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .summary-card.purple .summary-value {
+      color: #6d28d9;
+    }
+
+    .summary-card.orange .summary-value {
+      color: #c2410c;
+    }
+
+    .summary-note {
+      display: none;
+    }
+
+    .summary-label {
+      color: var(--color-slate-600);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .summary-value {
+      color: var(--color-slate-900);
+      font-size: 16px;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+
+    .toolbar-meta {
+      color: var(--color-slate-600);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .dashboard-view[hidden] {
+      display: none;
+    }
+
+    .list-view .campaign-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .calendar-panel {
+      padding: 18px;
+      border: 1px solid var(--color-slate-200);
+      border-radius: 16px;
+      background: var(--color-white);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .calendar-panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .calendar-panel-head h2 {
+      color: var(--color-slate-900);
+      font-size: 17px;
+    }
+
+    .calendar-panel-head p {
+      margin-top: 3px;
+      color: var(--color-slate-600);
+      font-size: 12px;
+    }
+
+    .calendar-workspace {
+      display: grid;
+      grid-template-columns: 60px repeat(7, minmax(104px, 1fr));
+      overflow-x: auto;
+      border: 1px solid var(--color-slate-200);
+      border-radius: 12px;
+      background: var(--color-white);
+    }
+
+    .schedule-cell {
+      min-height: 72px;
+      padding: 8px;
+      border-right: 1px solid var(--color-slate-100);
+      border-bottom: 1px solid var(--color-slate-100);
+      font-size: 12px;
+    }
+
+    .schedule-cell:nth-child(8n) {
+      border-right: 0;
+    }
+
+    .schedule-cell.header,
+    .schedule-cell.time {
+      min-height: auto;
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--color-slate-200);
+      background-color: var(--color-slate-50);
+      color: var(--color-slate-600);
+      font-weight: 700;
+    }
+
+    .schedule-cell.header {
+      text-align: center;
+    }
+
+    .schedule-cell.header .day-num {
+      display: block;
+      margin-top: 2px;
+      color: var(--color-slate-400);
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .schedule-cell.header.weekend {
+      color: var(--color-orange);
+    }
+
+    .schedule-cell.time {
+      display: flex;
+      align-items: flex-start;
+      justify-content: flex-end;
+      color: var(--color-slate-400);
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .schedule-event {
+      display: block;
+      width: 100%;
+      padding: 8px;
+      border: 0;
+      border-radius: 8px;
+      background-color: var(--color-orange-light);
+      color: #9a3412;
+      font: 700 12px / 1.35 var(--font-sans);
+      text-align: left;
+      cursor: pointer;
+      transition: box-shadow 0.2s ease, transform 0.2s ease;
+    }
+
+    .schedule-event span {
+      display: block;
+      margin-top: 2px;
+      color: #c2410c;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .schedule-event:hover {
+      box-shadow: var(--shadow-sm);
+      transform: translateY(-1px);
+    }
+
+    .schedule-event:focus-visible {
+      outline: 2px solid var(--color-orange);
+      outline-offset: 2px;
+    }
+
+    .schedule-event.purple {
+      background-color: var(--color-purple-light);
+      color: #5b21b6;
+    }
+
+    .schedule-event.purple span {
+      color: #6d28d9;
+    }
+
+    .schedule-event.green {
+      background-color: #dcfce7;
+      color: #166534;
+    }
+
+    .schedule-event.green span {
+      color: #15803d;
+    }
+
+    .kanban-board {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .kanban-column {
+      min-width: 0;
+      padding: 12px;
+      border: 1px solid var(--color-slate-200);
+      border-radius: 14px;
+      background-color: var(--color-slate-100);
+    }
+
+    .kanban-column-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .kanban-title {
+      display: flex;
+      min-width: 0;
+      align-items: flex-start;
+      gap: 8px;
+      color: var(--color-slate-900);
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1.4;
+    }
+
+    .kanban-title .status-dot {
+      flex: 0 0 auto;
+      margin-top: 4px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--color-orange);
+    }
+
+    .status-dot.purple { background: var(--color-purple); }
+    .status-dot.green { background: #16a34a; }
+    .status-dot.slate { background: var(--color-slate-400); }
+
+    .column-count {
+      display: inline-flex;
+      min-width: 24px;
+      height: 24px;
+      flex: 0 0 auto;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      background: var(--color-white);
+      color: var(--color-slate-600);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .board-card {
+      padding: 14px;
+      border: 1px solid var(--color-slate-200);
+      border-radius: 12px;
+      background: var(--color-white);
+      box-shadow: var(--shadow-sm);
+      cursor: pointer;
+      transition: box-shadow 0.2s ease, transform 0.2s ease;
+    }
+
+    .board-card:hover {
+      box-shadow: var(--shadow-md);
+      transform: translateY(-1px);
+    }
+
+    .board-card + .board-card {
+      margin-top: 10px;
+    }
+
+    .board-card h3 {
+      font-size: 14px;
+      line-height: 1.35;
+      color: var(--color-slate-900);
+    }
+
+    .board-card-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 8px;
+    }
+
+    .board-card-badges .badge {
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+    }
+
+    .board-card-meta {
+      display: grid;
+      gap: 6px;
+      margin: 10px 0;
+    }
+
+    .board-card-meta div {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      color: var(--color-slate-600);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .board-card-meta dt {
+      flex: 0 0 26px;
+      color: var(--color-slate-400);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .board-card-meta dd {
+      min-width: 0;
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .board-card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--color-slate-100);
+    }
+
+    .reward {
+      color: #6d28d9;
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .drop-zone {
+      display: flex;
+      min-height: 64px;
+      align-items: center;
+      justify-content: center;
+      margin-top: 10px;
+      padding: 8px;
+      border: 1px dashed var(--color-slate-400);
+      border-radius: 10px;
+      color: var(--color-slate-400);
+      font-size: 11px;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .home-right-rail {
+      display: grid;
+      gap: 14px;
+    }
+
+    .rail-card {
+      padding: 16px;
+      border: 1px solid var(--color-slate-200);
+      border-radius: 16px;
+      background: var(--color-white);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .rail-card-title {
+      margin-bottom: 12px;
+      color: var(--color-slate-900);
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .rail-card .calendar-container {
+      display: block;
+      position: static;
+      width: 100%;
+      max-width: none;
+      height: auto;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+    }
+
+    .calendar-day.today {
+      box-shadow: inset 0 0 0 2px var(--color-orange);
+      color: #c2410c;
+      font-weight: 800;
+    }
+
+    .calendar-day.has-events::after {
+      position: absolute;
+      bottom: 4px;
+      left: 50%;
+      width: 4px;
+      height: 4px;
+      transform: translateX(-50%);
+      border-radius: 50%;
+      background: var(--color-orange);
+      content: "";
+    }
+
+    .reminder-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .reminder-item {
+      display: flex;
+      gap: 10px;
+      padding: 10px;
+      border-radius: 10px;
+      background: var(--color-slate-50);
+      font-size: 12px;
+    }
+
+    .reminder-dot {
+      width: 8px;
+      height: 8px;
+      flex: 0 0 auto;
+      margin-top: 5px;
+      border-radius: 50%;
+      background: var(--color-orange);
+    }
+
+    .reminder-dot.purple {
+      background: var(--color-purple);
+    }
+
+    .reminder-dot.green {
+      background: #16a34a;
+    }
+
+    .reminder-item strong {
+      display: block;
+      margin-bottom: 2px;
+      color: var(--color-slate-900);
+      font-size: 12px;
+    }
+
+    .reminder-item span {
+      color: var(--color-slate-600);
+    }
+
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 1280px) {
+      .home-shell {
+        grid-template-columns: 1fr;
+      }
+
+      .home-sidebar,
+      .home-right-rail {
+        position: static;
+      }
+
+      .home-sidebar {
+        min-height: 0;
+        flex-direction: row;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 12px;
+        overflow-x: auto;
+      }
+
+      .home-sidebar .sidebar-label,
+      .sidebar-status {
+        display: none;
+      }
+
+      .sidebar-nav {
+        display: flex;
+        flex: 1 1 auto;
+        gap: 4px;
+      }
+
+      .sidebar-link {
+        min-height: 38px;
+        white-space: nowrap;
+      }
+
+      .home-right-rail {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        margin-top: 4px;
+      }
+
+      .kanban-board {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .dashboard-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .campaign-detail-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .blog-workspace-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 1024px) {
+      .summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 768px) {
+      .app-header {
+        padding: 12px 16px;
+        align-items: flex-start;
+      }
+
+      .app-content {
+        padding: 16px;
+      }
+
+      .home-sidebar {
+        border-radius: 12px;
+      }
+
+      .sidebar-nav {
+        overflow-x: auto;
+      }
+
+      .sidebar-link {
+        padding: 0 10px;
+        font-size: 13px;
+      }
+
+      .home-right-rail {
+        grid-template-columns: 1fr;
+      }
+
+      .dashboard-hero {
+        grid-template-columns: 1fr;
+        align-items: start;
+        padding: 12px;
+        border-radius: 12px;
+      }
+
+      .hero-actions {
+        justify-content: flex-start;
+      }
+
+      .summary-grid,
+      .list-view .campaign-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .kanban-board {
+        grid-template-columns: 1fr;
+      }
+
+      .campaign-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .app-header-actions {
+        gap: 8px;
+      }
+
+      .app-header-actions .btn {
+        padding-inline: 12px;
+      }
+
+      .dashboard-title {
+        font-size: 24px;
+      }
+
+      .modal {
+        width: 95%;
+        max-height: 95vh;
+      }
+
+      .blog-sidebar-steps {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px;
+      }
+
+      .blog-right-sidebar {
+        display: none;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .summary-grid,
+      .list-view .campaign-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .hero-actions .btn {
+        flex: 1 1 auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header -->
+    <div class="app-header">
+      <div class="app-header-brand">체험<span>관</span></div>
+      <div class="app-header-meta">2026년 11월 4일 (수)</div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="app-content">
+      <div class="home-shell">
+        <!-- Left Sidebar -->
+        <aside class="home-sidebar" aria-label="작업 공간 메뉴">
+          <p class="sidebar-label">작업 공간</p>
+          <nav class="sidebar-nav">
+            <button type="button" class="sidebar-link active" data-view-link="list" onclick="switchHomeView('list')">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg>
+              홈
+            </button>
+            <button type="button" class="sidebar-link" data-view-link="calendar" onclick="switchHomeView('calendar')">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10.5h18"/></svg>
+              캘린더
+            </button>
+            <button type="button" class="sidebar-link" data-view-link="board" onclick="switchHomeView('board')">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/></svg>
+              보드
+            </button>
+            <button type="button" class="sidebar-link" onclick="showBlogWorkspace()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+              블로그 작업
+            </button>
+          </nav>
+          <div class="sidebar-status">
+            <span class="sidebar-status-label">다음 방문</span>
+            <strong>11월 12일 (목) 13:00</strong>
+            <span>홍대 피자바 · 홍대입구역 9번출구</span>
+            <button type="button" class="sidebar-status-action" onclick="switchHomeView('calendar')">일정 보기</button>
+          </div>
+        </aside>
+
+        <!-- Main Column -->
+        <div class="home-main">
+          <header class="dashboard-hero">
+            <div class="hero-copy">
+              <h1>이번 달 체험단, 한눈에 정리했어요</h1>
+              <p class="hero-sub">예정 방문 1건 · 마감 4건 · 작성 중 1건</p>
+            </div>
+            <div class="hero-actions">
+              <button type="button" class="btn btn-primary" onclick="showLinkImport()">링크로 추가</button>
+              <button type="button" class="btn btn-secondary" onclick="showSiteLogin()">사이트 로그인</button>
+            </div>
+          </header>
+
+          <div class="summary-grid">
+            <div class="summary-card">
+              <span class="summary-label">전체 캠페인</span>
+              <span class="summary-value">4</span>
+              <span class="summary-note">11월 진행 중</span>
+            </div>
+            <div class="summary-card orange">
+              <span class="summary-label">체험 완료</span>
+              <span class="summary-value">1</span>
+              <span class="summary-note">방문 인증 완료</span>
+            </div>
+            <div class="summary-card purple">
+              <span class="summary-label">글 작성 중</span>
+              <span class="summary-value">1</span>
+              <span class="summary-note">홍대 피자바</span>
+            </div>
+            <div class="summary-card">
+              <span class="summary-label">이번 달 마감</span>
+              <span class="summary-value">4</span>
+              <span class="summary-note">최단 마감 11월 15일</span>
+            </div>
+          </div>
+
+          <section class="dashboard-view list-view" data-home-view="list" id="homeViewList">
+            <div class="campaign-grid">
+            <!-- Card 1 -->
+            <div class="campaign-card" onclick="showCampaignDetail(1)">
+              <div class="campaign-card-header">
+                <div class="campaign-card-title">더블샷 명동</div>
+              </div>
+              <div class="campaign-card-badges">
+                <span class="badge badge-blog">블로그</span>
+                <span class="badge badge-status-published">발행완료</span>
+                <span class="badge badge-visited">체험완료</span>
+              </div>
+              <div class="campaign-card-info">
+                <div class="campaign-card-info-row">
+                  <strong class="campaign-card-deadline">11월 15일 (일)</strong>
+                </div>
+                <div class="campaign-card-info-row">
+                  <span>방문: 11월 10일 14:00</span>
+                </div>
+              </div>
+              <div class="campaign-card-stations">
+                <span class="badge badge-station">명동역 5번출구</span>
+                <span class="badge badge-station">을지로입구역</span>
+              </div>
+              <div class="campaign-card-actions">
+                <button class="btn btn-secondary btn-sm">수정</button>
+                <button class="btn btn-secondary btn-sm">삭제</button>
+              </div>
+            </div>
+
+            <!-- Card 2 -->
+            <div class="campaign-card" onclick="showCampaignDetail(2)">
+              <div class="campaign-card-header">
+                <div class="campaign-card-title">홍대 피자바</div>
+              </div>
+              <div class="campaign-card-badges">
+                <span class="badge badge-blog">블로그</span>
+                <span class="badge badge-reels">릴스</span>
+                <span class="badge badge-status-writing">작성중</span>
+              </div>
+              <div class="campaign-card-info">
+                <div class="campaign-card-info-row">
+                  <strong class="campaign-card-deadline">11월 18일 (수) - D-14</strong>
+                </div>
+                <div class="campaign-card-info-row">
+                  <span>방문: 11월 12일 (예정)</span>
+                </div>
+              </div>
+              <div class="campaign-card-stations">
+                <span class="badge badge-station">홍대입구역 9번출구</span>
+              </div>
+              <div class="campaign-card-actions">
+                <button class="btn btn-secondary btn-sm">수정</button>
+                <button class="btn btn-secondary btn-sm">삭제</button>
+              </div>
+            </div>
+
+            <!-- Card 3 -->
+            <div class="campaign-card" onclick="showCampaignDetail(3)">
+              <div class="campaign-card-header">
+                <div class="campaign-card-title">강남 스시앤</div>
+              </div>
+              <div class="campaign-card-badges">
+                <span class="badge badge-clip">쇼츠</span>
+                <span class="badge badge-status-drafted">미작성</span>
+              </div>
+              <div class="campaign-card-info">
+                <div class="campaign-card-info-row">
+                  <strong class="campaign-card-deadline">11월 20일 (금) - D-16</strong>
+                </div>
+                <div class="campaign-card-info-row">
+                  <span>방문 날짜 미정</span>
+                </div>
+              </div>
+              <div class="campaign-card-stations">
+                <span class="badge badge-station">강남역 6번출구</span>
+                <span class="badge badge-station">교대역</span>
+              </div>
+              <div class="campaign-card-actions">
+                <button class="btn btn-secondary btn-sm">수정</button>
+                <button class="btn btn-secondary btn-sm">삭제</button>
+              </div>
+            </div>
+
+            <!-- Card 4 -->
+            <div class="campaign-card" onclick="showCampaignDetail(4)">
+              <div class="campaign-card-header">
+                <div class="campaign-card-title">이태원 카레 하우스</div>
+              </div>
+              <div class="campaign-card-badges">
+                <span class="badge badge-blog">블로그</span>
+                <span class="badge badge-reels">릴스</span>
+                <span class="badge badge-status-drafted">미작성</span>
+              </div>
+              <div class="campaign-card-info">
+                <div class="campaign-card-info-row">
+                  <strong class="campaign-card-deadline">11월 25일 (수) - D-21</strong>
+                </div>
+                <div class="campaign-card-info-row">
+                  <span>방문 날짜 미정</span>
+                </div>
+              </div>
+              <div class="campaign-card-stations">
+                <span class="badge badge-station">이태원역 3번출구</span>
+              </div>
+              <div class="campaign-card-actions">
+                <button class="btn btn-secondary btn-sm">수정</button>
+                <button class="btn btn-secondary btn-sm">삭제</button>
+              </div>
+            </div>
+            </div>
+          </section>
+
+          <section class="dashboard-view calendar-view" data-home-view="calendar" id="homeViewCalendar" hidden>
+            <div class="calendar-panel">
+              <div class="calendar-panel-head">
+                <div>
+                  <h2>11월 9일 – 15일</h2>
+                  <p>방문과 리뷰 마감을 한눈에 확인하세요</p>
+                </div>
+                <span class="toolbar-meta">방문 2건 · 마감 1건</span>
+              </div>
+              <div class="calendar-workspace" role="grid" aria-label="11월 2주차 일정표">
+                <div class="schedule-cell header">시간</div>
+                <div class="schedule-cell header">월<span class="day-num">11/9</span></div>
+                <div class="schedule-cell header">화<span class="day-num">11/10</span></div>
+                <div class="schedule-cell header">수<span class="day-num">11/11</span></div>
+                <div class="schedule-cell header">목<span class="day-num">11/12</span></div>
+                <div class="schedule-cell header">금<span class="day-num">11/13</span></div>
+                <div class="schedule-cell header">토<span class="day-num">11/14</span></div>
+                <div class="schedule-cell header weekend">일<span class="day-num">11/15</span></div>
+
+                <div class="schedule-cell time">10:00</div>
+                <div class="schedule-cell"></div>
+                <div class="schedule-cell"></div>
+                <div class="schedule-cell"></div>
+                <div class="schedule-cell"></div>
+                <div class="schedule-cell"></div>
+                <div class="schedule-cell"></div>
+                <div class="schedule-cell">
+                  <button type="button" class="schedule-event green" onclick="showCampaignDetail(1)">더블샷 명동<span>리뷰 마감</span></button>
+                </div>
+
+                <div class="schedule-cell time">13:00</div>
+                <div class="schedule-cell"></div>
+                <div class="schedule-cell"></div>
+                <div class="schedule-cell"></div>
+                <div class="schedule-cell">
+                  <button type="button" class="schedule-event purple" onclick="showCampaignDetail(2)">홍대 피자바<span>방문 · 홍대입구역</span></button>
+                </div>
+                <div class="schedule-cell"></div>
+                <div class="schedule-cell"></div>
+                <div class="schedule-cell"></div>
+
+                <div class="schedule-cell time">14:00</div>
+                <div class="schedule-cell"></div>
+                <div class="schedule-cell">
+                  <button type="button" class="schedule-event" onclick="showCampaignDetail(1)">더블샷 명동<span>방문 · 명동역</span></button>
+                </div>
+                <div class="schedule-cell"></div>
+                <div class="schedule-cell"></div>
+                <div class="schedule-cell"></div>
+                <div class="schedule-cell"></div>
+                <div class="schedule-cell"></div>
+
+                <div class="schedule-cell time">18:00</div>
+                <div class="schedule-cell"></div>
+                <div class="schedule-cell"></div>
+                <div class="schedule-cell"></div>
+                <div class="schedule-cell"></div>
+                <div class="schedule-cell"></div>
+                <div class="schedule-cell"></div>
+                <div class="schedule-cell"></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="dashboard-view board-view" data-home-view="board" id="homeViewBoard" hidden>
+            <div class="kanban-board">
+              <div class="kanban-column">
+                <div class="kanban-column-header">
+                  <div class="kanban-title"><span class="status-dot slate" aria-hidden="true"></span><span>체험 전</span></div>
+                  <span class="column-count" aria-label="2개">2</span>
+                </div>
+                <article class="board-card" onclick="showCampaignDetail(3)">
+                  <h3>강남 스시앤</h3>
+                  <div class="board-card-badges">
+                    <span class="badge badge-clip">쇼츠</span>
+                  </div>
+                  <dl class="board-card-meta">
+                    <div><dt>마감</dt><dd>11월 20일 (금) · D-16</dd></div>
+                    <div><dt>방문</dt><dd>날짜 미정</dd></div>
+                    <div><dt>역</dt><dd>강남역 6번출구</dd></div>
+                  </dl>
+                  <div class="board-card-footer">
+                    <span class="reward">20,000P</span>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); showCampaignDetail(3)">수정</button>
+                  </div>
+                </article>
+                <article class="board-card" onclick="showCampaignDetail(4)">
+                  <h3>이태원 카레 하우스</h3>
+                  <div class="board-card-badges">
+                    <span class="badge badge-blog">블로그</span>
+                    <span class="badge badge-reels">릴스</span>
+                  </div>
+                  <dl class="board-card-meta">
+                    <div><dt>마감</dt><dd>11월 25일 (수) · D-21</dd></div>
+                    <div><dt>방문</dt><dd>날짜 미정</dd></div>
+                    <div><dt>역</dt><dd>이태원역 3번출구</dd></div>
+                  </dl>
+                  <div class="board-card-footer">
+                    <span class="reward">40,000P</span>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); showCampaignDetail(4)">수정</button>
+                  </div>
+                </article>
+                <div class="drop-zone">여기로 끌어다 놓기</div>
+              </div>
+
+              <div class="kanban-column">
+                <div class="kanban-column-header">
+                  <div class="kanban-title"><span class="status-dot" aria-hidden="true"></span><span>체험 완료 · 글 미작성</span></div>
+                  <span class="column-count" aria-label="0개">0</span>
+                </div>
+                <div class="drop-zone">아직 카드가 없어요 · 여기로 끌어다 놓기</div>
+              </div>
+
+              <div class="kanban-column">
+                <div class="kanban-column-header">
+                  <div class="kanban-title"><span class="status-dot purple" aria-hidden="true"></span><span>글 작성중</span></div>
+                  <span class="column-count" aria-label="1개">1</span>
+                </div>
+                <article class="board-card" onclick="showCampaignDetail(2)">
+                  <h3>홍대 피자바</h3>
+                  <div class="board-card-badges">
+                    <span class="badge badge-blog">블로그</span>
+                    <span class="badge badge-reels">릴스</span>
+                  </div>
+                  <dl class="board-card-meta">
+                    <div><dt>마감</dt><dd>11월 18일 (수) · D-14</dd></div>
+                    <div><dt>방문</dt><dd>11월 12일 (목) 13:00</dd></div>
+                    <div><dt>역</dt><dd>홍대입구역 9번출구</dd></div>
+                  </dl>
+                  <div class="board-card-footer">
+                    <span class="reward">25,000P</span>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); showCampaignDetail(2)">수정</button>
+                  </div>
+                </article>
+                <div class="drop-zone">여기로 끌어다 놓기</div>
+              </div>
+
+              <div class="kanban-column">
+                <div class="kanban-column-header">
+                  <div class="kanban-title"><span class="status-dot green" aria-hidden="true"></span><span>완료</span></div>
+                  <span class="column-count" aria-label="1개">1</span>
+                </div>
+                <article class="board-card" onclick="showCampaignDetail(1)">
+                  <h3>더블샷 명동</h3>
+                  <div class="board-card-badges">
+                    <span class="badge badge-blog">블로그</span>
+                    <span class="badge badge-status-published">발행완료</span>
+                  </div>
+                  <dl class="board-card-meta">
+                    <div><dt>마감</dt><dd>11월 15일 (일) · D-11</dd></div>
+                    <div><dt>방문</dt><dd>11월 10일 (화) 14:00</dd></div>
+                    <div><dt>역</dt><dd>명동역 5번출구</dd></div>
+                  </dl>
+                  <div class="board-card-footer">
+                    <span class="reward">30,000P</span>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); showCampaignDetail(1)">수정</button>
+                  </div>
+                </article>
+                <div class="drop-zone">여기로 끌어다 놓기</div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- Right Rail -->
+        <aside class="home-right-rail" aria-label="일정 요약">
+          <div class="rail-card">
+            <div class="calendar-container">
+            <div class="calendar-header">
+              <span>11월 2026</span>
+              <span class="toolbar-meta">오늘 11/4</span>
+            </div>
+
+          <div class="calendar-weekdays">
+            <div>일</div>
+            <div>월</div>
+            <div>화</div>
+            <div>수</div>
+            <div>목</div>
+            <div>금</div>
+            <div>토</div>
+          </div>
+
+            <div class="calendar-days">
+              <div class="calendar-day">1</div>
+              <div class="calendar-day">2</div>
+              <div class="calendar-day">3</div>
+              <div class="calendar-day today">4</div>
+              <div class="calendar-day">5</div>
+              <div class="calendar-day">6</div>
+              <div class="calendar-day">7</div>
+              <div class="calendar-day">8</div>
+              <div class="calendar-day">9</div>
+              <div class="calendar-day has-events">10</div>
+              <div class="calendar-day">11</div>
+              <div class="calendar-day has-events">12</div>
+              <div class="calendar-day">13</div>
+              <div class="calendar-day">14</div>
+              <div class="calendar-day has-events">15</div>
+              <div class="calendar-day">16</div>
+              <div class="calendar-day">17</div>
+              <div class="calendar-day has-events">18</div>
+              <div class="calendar-day">19</div>
+              <div class="calendar-day has-events">20</div>
+              <div class="calendar-day">21</div>
+              <div class="calendar-day">22</div>
+              <div class="calendar-day">23</div>
+              <div class="calendar-day">24</div>
+              <div class="calendar-day has-events">25</div>
+              <div class="calendar-day">26</div>
+              <div class="calendar-day">27</div>
+              <div class="calendar-day">28</div>
+              <div class="calendar-day">29</div>
+              <div class="calendar-day">30</div>
+              <div class="calendar-day other-month">1</div>
+              <div class="calendar-day other-month">2</div>
+              <div class="calendar-day other-month">3</div>
+              <div class="calendar-day other-month">4</div>
+              <div class="calendar-day other-month">5</div>
+            </div>
+            </div>
+          </div>
+
+          <div class="rail-card">
+            <h2 class="rail-card-title">리마인더</h2>
+            <div class="reminder-list">
+              <div class="reminder-item">
+                <span class="reminder-dot purple" aria-hidden="true"></span>
+                <div>
+                  <strong>11월 12일 (목) 13:00</strong>
+                  <span>홍대 피자바 방문</span>
+                </div>
+              </div>
+              <div class="reminder-item">
+                <span class="reminder-dot" aria-hidden="true"></span>
+                <div>
+                  <strong>11월 15일 (일)</strong>
+                  <span>더블샷 명동 리뷰 마감</span>
+                </div>
+              </div>
+              <div class="reminder-item">
+                <span class="reminder-dot" aria-hidden="true"></span>
+                <div>
+                  <strong>11월 18일 (수)</strong>
+                  <span>홍대 피자바 리뷰 마감</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <!-- Campaign Detail Modal -->
+  <div class="modal-overlay" id="campaignDetailModal">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title" id="campaignDetailTitle">캠페인 상세</div>
+        <button class="modal-close" onclick="closeCampaignDetail()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="campaign-detail-grid">
+          <!-- Left Column -->
+          <div class="campaign-detail-section">
+            <div>
+              <div class="campaign-detail-label">리뷰 마감일</div>
+              <div class="campaign-detail-value" id="campaignDetailDeadline">2026년 11월 15일 (일)</div>
+            </div>
+            <div>
+              <div class="campaign-detail-label">방문 예정일 및 시간</div>
+              <div class="campaign-detail-inline-edit">
+                <input type="datetime-local" value="2026-11-10T14:00">
+                <button class="btn btn-primary btn-sm">저장</button>
+                <input type="checkbox" id="visitedCheckbox" aria-label="체험 완료" title="체험 완료">
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column -->
+          <div class="campaign-detail-section">
+            <div>
+              <div class="campaign-detail-label">제공 서비스</div>
+              <div class="campaign-detail-value">2인 세트 메뉴 (아메리카노 2잔 + 디저트) + 카카오톡 문화상품권 5,000원</div>
+            </div>
+            <div>
+              <div class="campaign-detail-label">방문 주소</div>
+              <div class="campaign-detail-value" id="campaignDetailAddress">서울시 중구 명동 8-10</div>
+            </div>
+            <div>
+              <div class="campaign-detail-label">네이버 지도</div>
+              <div class="campaign-detail-inline-edit">
+                <input type="text" placeholder="지도 URL 입력" value="https://naver.me/F123456">
+                <button class="btn btn-primary btn-sm">저장</button>
+              </div>
+            </div>
+            <div>
+              <div class="campaign-detail-label">시설 정보</div>
+              <div class="naver-map-info">
+                <div class="naver-map-info-title">더블샷 명동</div>
+                <div class="naver-map-info-row">📍 서울시 중구 명동</div>
+                <div class="naver-map-info-row">⏰ 09:00 ~ 23:00 (일요일 휴무)</div>
+                <div class="naver-map-info-row">🚇 명동역 5번 출구에서 도보 3분</div>
+                <div class="naver-map-amenities">
+                  <span class="badge badge-station">무선인터넷</span>
+                  <span class="badge badge-station">포장</span>
+                  <span class="badge badge-station">예약</span>
+                </div>
+                <div style="display: flex; gap: 8px; margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--color-slate-300);">
+                  <a href="#" style="font-size: 12px; color: var(--color-orange); text-decoration: none;">Instagram</a>
+                  <a href="#" style="font-size: 12px; color: var(--color-orange); text-decoration: none;">Homepage</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Campaign Details -->
+        <div style="margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--color-slate-200);">
+          <div class="campaign-detail-label" style="margin-bottom: 12px;">필수 해시태그</div>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px;">
+            <span class="badge badge-status-drafted">#더블샷</span>
+            <span class="badge badge-status-drafted">#명동카페</span>
+            <span class="badge badge-status-drafted">#블로그체험단</span>
+          </div>
+
+          <div class="campaign-detail-label" style="margin-bottom: 12px;">캠페인 공지사항</div>
+          <div class="campaign-detail-value">블로그 게시글에는 반드시 제공받은 메뉴 사진 3장 이상, 풀컷 사진 1장 이상이 포함되어야 합니다. 공개 설정 필수.</div>
+        </div>
+
+        <!-- Blog Workspace Button -->
+        <div style="margin-top: 24px; display: flex; gap: 8px;">
+          <button class="btn btn-primary" onclick="showBlogWorkspace()">블로그 작업</button>
+          <button class="btn btn-secondary">수정</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Blog Workspace Modal -->
+  <div class="modal-overlay" id="blogWorkspaceModal">
+    <div class="modal" style="max-width: 1200px;">
+      <div class="modal-header">
+        <div class="modal-title">블로그 작업 — 더블샷 명동</div>
+        <button class="modal-close" onclick="closeBlogWorkspace()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="blog-workspace">
+          <!-- Left Sidebar: Steps -->
+          <div class="blog-sidebar-steps">
+            <div class="blog-step active" onclick="switchBlogStep(1)">1️⃣ 사진 업로드</div>
+            <div class="blog-step" onclick="switchBlogStep(2)">2️⃣ 인상 작성</div>
+            <div class="blog-step" onclick="switchBlogStep(3)">3️⃣ 게시글 미리보기</div>
+            <div class="blog-step" onclick="switchBlogStep(4)">4️⃣ 발행하기</div>
+          </div>
+
+          <!-- Main Content Area -->
+          <div class="blog-main">
+            <!-- Step 1: Photo Upload -->
+            <div id="blogStep1" style="display: block;">
+              <h3 class="blog-step-title">사진 업로드</h3>
+              <p style="color: var(--color-slate-600); font-size: 13px; margin-bottom: 16px;">최소 5장 이상, 카테고리별로 정리해주세요</p>
+
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
+                <div>
+                  <div class="campaign-detail-label" style="margin-bottom: 8px;">외부 전경</div>
+                  <div class="blog-photo-upload">
+                    <div style="font-size: 24px; margin-bottom: 8px;">📷</div>
+                    <div class="blog-photo-upload-text">클릭하거나 드래그하여 사진 추가</div>
+                  </div>
+                </div>
+                <div>
+                  <div class="campaign-detail-label" style="margin-bottom: 8px;">내부 인테리어</div>
+                  <div class="blog-photo-upload">
+                    <div style="font-size: 24px; margin-bottom: 8px;">📷</div>
+                    <div class="blog-photo-upload-text">클릭하거나 드래그하여 사진 추가</div>
+                  </div>
+                </div>
+                <div>
+                  <div class="campaign-detail-label" style="margin-bottom: 8px;">메뉴</div>
+                  <div class="blog-photo-upload">
+                    <div style="font-size: 24px; margin-bottom: 8px;">📷</div>
+                    <div class="blog-photo-upload-text">클릭하거나 드래그하여 사진 추가</div>
+                  </div>
+                </div>
+                <div>
+                  <div class="campaign-detail-label" style="margin-bottom: 8px;">요리/음료 풀컷</div>
+                  <div class="blog-photo-upload">
+                    <div style="font-size: 24px; margin-bottom: 8px;">📷</div>
+                    <div class="blog-photo-upload-text">클릭하거나 드래그하여 사진 추가</div>
+                  </div>
+                </div>
+              </div>
+              <div style="margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--color-slate-200);">
+                <button class="btn btn-primary" onclick="switchBlogStep(2)">다음 단계</button>
+              </div>
+            </div>
+
+            <!-- Step 2: Write Impressions -->
+            <div id="blogStep2" style="display: none;">
+              <h3 class="blog-step-title">방문 인상 작성</h3>
+              <p style="color: var(--color-slate-600); font-size: 13px; margin-bottom: 16px;">카페의 분위기, 맛, 서비스에 대한 개인적인 의견을 자유롭게 작성해주세요</p>
+
+              <div style="margin-bottom: 16px;">
+                <label style="display: block; margin-bottom: 8px; font-weight: 600; font-size: 14px;">방문 감상</label>
+                <textarea class="blog-textarea" placeholder="더블샷 명동의 따뜻한 분위기와 친절한 서비스에 대해 이야기해 주세요. 최소 200자 이상을 권장합니다.">더블샷은 명동 한복판에 위치한 아늑한 카페입니다. 아메리카노의 풍미가 정말 인상적이었고, 매장 내 조명이 따뜻해서 장시간 머물기에 좋은 공간이었습니다. 특히 바리스타분의 친절한 설명이 좋았습니다.</textarea>
+              </div>
+
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                <div>
+                  <label style="display: block; margin-bottom: 8px; font-weight: 600; font-size: 14px;">좋았던 점</label>
+                  <textarea class="blog-textarea" placeholder="예: 커피 맛, 친절한 서비스, 분위기">✓ 진하고 깔끔한 에스프레소
+✓ 편안한 인테리어
+✓ 빠른 서빙 속도</textarea>
+                </div>
+                <div>
+                  <label style="display: block; margin-bottom: 8px; font-weight: 600; font-size: 14px;">개선되면 좋을 점</label>
+                  <textarea class="blog-textarea" placeholder="예: 가격, 메뉴 다양성 등">(선택사항)</textarea>
+                </div>
+              </div>
+
+              <div style="margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--color-slate-200); display: flex; gap: 8px;">
+                <button class="btn btn-secondary" onclick="switchBlogStep(1)">이전</button>
+                <button class="btn btn-primary" onclick="switchBlogStep(3)">다음 단계</button>
+              </div>
+            </div>
+
+            <!-- Step 3: Preview -->
+            <div id="blogStep3" style="display: none;">
+              <h3 class="blog-step-title">게시글 미리보기</h3>
+              <p style="color: var(--color-slate-600); font-size: 13px; margin-bottom: 16px;">Naver Blog에 발행될 게시글의 미리보기입니다</p>
+
+              <div style="background-color: var(--color-slate-50); border-radius: var(--radius-lg); padding: 24px; border: 1px solid var(--color-slate-200);">
+                <div style="margin-bottom: 16px;">
+                  <h2 style="font-size: 20px; font-weight: 700; margin-bottom: 8px; color: var(--color-slate-900);">더블샷 명동 — 명동역 아늑한 카페 체험 후기</h2>
+                  <div style="display: flex; gap: 12px; font-size: 12px; color: var(--color-slate-600);">
+                    <span>2026. 11. 10</span>
+                    <span>조회 0</span>
+                  </div>
+                </div>
+
+                <div style="margin: 16px 0; padding: 12px; background-color: var(--color-orange-light); border-radius: var(--radius); border-left: 3px solid var(--color-orange);">
+                  <div style="font-size: 12px; font-weight: 600; color: var(--color-orange);">💡 이 글은 체험단 참여 시 작성된 글입니다</div>
+                </div>
+
+                <div style="background-color: var(--color-white); height: 200px; border-radius: var(--radius); margin-bottom: 16px; display: flex; align-items: center; justify-content: center; color: var(--color-slate-400); border: 1px solid var(--color-slate-200);">
+                  [사진 영역]
+                </div>
+
+                <div style="font-size: 14px; line-height: 1.8; color: var(--color-slate-700); margin-bottom: 16px;">
+                  <p>더블샷은 명동 한복판에 위치한 아늑한 카페입니다. 아메리카노의 풍미가 정말 인상적이었고, 매장 내 조명이 따뜻해서 장시간 머물기에 좋은 공간이었습니다. 특히 바리스타분의 친절한 설명이 좋았습니다.</p>
+                </div>
+
+                <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px;">
+                  <span class="badge badge-status-drafted">#더블샷</span>
+                  <span class="badge badge-status-drafted">#명동카페</span>
+                  <span class="badge badge-status-drafted">#블로그체험단</span>
+                  <span class="badge badge-status-drafted">#카페</span>
+                  <span class="badge badge-status-drafted">#명동</span>
+                </div>
+              </div>
+
+              <div style="margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--color-slate-200); display: flex; gap: 8px;">
+                <button class="btn btn-secondary" onclick="switchBlogStep(2)">이전</button>
+                <button class="btn btn-primary" onclick="switchBlogStep(4)">다음 단계</button>
+              </div>
+            </div>
+
+            <!-- Step 4: Publish -->
+            <div id="blogStep4" style="display: none;">
+              <h3 class="blog-step-title">발행하기</h3>
+              <p style="color: var(--color-slate-600); font-size: 13px; margin-bottom: 16px;">게시글을 Naver Blog에 발행하거나 임시로 저장할 수 있습니다</p>
+
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px;">
+                <div style="background-color: var(--color-slate-50); padding: 16px; border-radius: var(--radius-lg); border: 1px solid var(--color-slate-200);">
+                  <div style="font-weight: 700; margin-bottom: 8px; color: var(--color-slate-900);">임시 저장</div>
+                  <p style="font-size: 13px; color: var(--color-slate-600); margin-bottom: 12px;">나중에 계속 작성할 수 있습니다</p>
+                  <button class="btn btn-secondary" style="width: 100%;">임시저장</button>
+                </div>
+                <div style="background-color: var(--color-orange-light); padding: 16px; border-radius: var(--radius-lg); border: 1px solid var(--color-orange);">
+                  <div style="font-weight: 700; margin-bottom: 8px; color: var(--color-slate-900);">지금 발행</div>
+                  <p style="font-size: 13px; color: var(--color-slate-600); margin-bottom: 12px;">Naver Blog에 공개로 발행됩니다</p>
+                  <button class="btn btn-primary" style="width: 100%;" onclick="publishBlog()">발행하기</button>
+                </div>
+              </div>
+
+              <div style="background-color: var(--color-slate-50); border-radius: var(--radius-lg); padding: 16px; border: 1px solid var(--color-slate-200);">
+                <div style="font-weight: 700; margin-bottom: 12px; color: var(--color-slate-900);">📋 발행 상태 로그</div>
+                <div style="display: flex; flex-direction: column; gap: 8px; font-size: 13px;">
+                  <div style="display: flex; gap: 8px;">
+                    <span style="color: var(--color-slate-400);">11월 10일 14:35</span>
+                    <span style="color: var(--color-slate-600);">게시글 작성 시작</span>
+                  </div>
+                  <div style="display: flex; gap: 8px;">
+                    <span style="color: var(--color-slate-400);">11월 10일 15:20</span>
+                    <span style="color: var(--color-slate-600);">사진 4장 업로드 완료</span>
+                  </div>
+                  <div style="display: flex; gap: 8px;">
+                    <span style="color: var(--color-slate-400);">11월 10일 16:00</span>
+                    <span style="color: var(--color-slate-600);">인상 작성 완료</span>
+                  </div>
+                </div>
+              </div>
+
+              <div style="margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--color-slate-200); display: flex; gap: 8px;">
+                <button class="btn btn-secondary" onclick="switchBlogStep(3)">이전</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Sidebar: Campaign Info & Checklist -->
+          <div class="blog-right-sidebar">
+            <div class="blog-sidebar-section">
+              <div class="blog-sidebar-title">캠페인 정보</div>
+              <div style="font-size: 12px; color: var(--color-slate-600);">
+                <div style="margin-bottom: 8px;">
+                  <strong>더블샷 명동</strong><br>
+                  2026년 11월 15일 마감
+                </div>
+                <div style="padding: 8px; background-color: var(--color-white); border-radius: var(--radius); border: 1px solid var(--color-slate-300);">
+                  제공: 세트 메뉴 + 5천원 상품권
+                </div>
+              </div>
+            </div>
+
+            <div class="blog-sidebar-section">
+              <div class="blog-sidebar-title">필수 요구사항</div>
+              <div class="blog-requirement">
+                <input type="checkbox" checked>
+                <span>메뉴 사진 3장 이상</span>
+              </div>
+              <div class="blog-requirement">
+                <input type="checkbox" checked>
+                <span>풀컷 사진 1장 이상</span>
+              </div>
+              <div class="blog-requirement">
+                <input type="checkbox">
+                <span>필수 해시태그 포함</span>
+              </div>
+              <div class="blog-requirement">
+                <input type="checkbox">
+                <span>공개 설정</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const HOME_VIEWS = ['list', 'calendar', 'board'];
+
+    function switchHomeView(view) {
+      if (!HOME_VIEWS.includes(view)) return;
+
+      document.querySelectorAll('[data-home-view]').forEach(function (section) {
+        section.hidden = section.getAttribute('data-home-view') !== view;
+      });
+
+      document.querySelectorAll('.sidebar-nav .sidebar-link[data-view-link]').forEach(function (link) {
+        link.classList.toggle('active', link.getAttribute('data-view-link') === view);
+      });
+    }
+
+    function showCampaignDetail(id) {
+      const campaignData = {
+        1: { title: '더블샷 명동', deadline: '2026년 11월 15일 (일)' },
+        2: { title: '홍대 피자바', deadline: '2026년 11월 18일 (수)' },
+        3: { title: '강남 스시앤', deadline: '2026년 11월 20일 (금)' },
+        4: { title: '이태원 카레 하우스', deadline: '2026년 11월 25일 (수)' }
+      };
+
+      document.getElementById('campaignDetailTitle').textContent = campaignData[id].title;
+      document.getElementById('campaignDetailDeadline').textContent = campaignData[id].deadline;
+
+      document.getElementById('campaignDetailModal').classList.add('active');
+    }
+
+    function closeCampaignDetail() {
+      document.getElementById('campaignDetailModal').classList.remove('active');
+    }
+
+    function showBlogWorkspace() {
+      document.getElementById('blogWorkspaceModal').classList.add('active');
+    }
+
+    function closeBlogWorkspace() {
+      document.getElementById('blogWorkspaceModal').classList.remove('active');
+    }
+
+    function switchBlogStep(step) {
+      // Hide all steps
+      for (let i = 1; i <= 4; i++) {
+        document.getElementById(`blogStep${i}`).style.display = 'none';
+      }
+
+      // Show selected step
+      document.getElementById(`blogStep${step}`).style.display = 'block';
+
+      // Update step buttons
+      const steps = document.querySelectorAll('.blog-step');
+      steps.forEach((s, index) => {
+        s.classList.remove('active');
+        if (index + 1 === step) s.classList.add('active');
+      });
+    }
+
+    function publishBlog() {
+      alert('게시글이 Naver Blog에 발행되었습니다! 🎉\n\nURL: https://blog.naver.com/yourname/123456');
+      closeBlogWorkspace();
+    }
+
+    function showLinkImport() {
+      alert('캠페인 링크를 입력하면 자동으로 정보가 가져와집니다');
+    }
+
+    function showSiteLogin() {
+      alert('Naver Blog와 캠페인 사이트에 로그인합니다');
+    }
+
+    // Close modal when clicking overlay
+    document.getElementById('campaignDetailModal').addEventListener('click', function(e) {
+      if (e.target === this) closeCampaignDetail();
+    });
+
+    document.getElementById('blogWorkspaceModal').addEventListener('click', function(e) {
+      if (e.target === this) closeBlogWorkspace();
+    });
+
+    switchHomeView('list');
+  </script>
+</body>
+</html>
