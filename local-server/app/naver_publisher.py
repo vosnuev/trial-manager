@@ -346,11 +346,11 @@ async def run(draft: dict, publish: bool, log_sink: Callable[[str], None] | None
                     if first_line and first_line not in (await info.inner_text()):
                         raise RuntimeError("정보 줄이 템플릿의 정보 칸에 들어가지 않았습니다 (템플릿 변경?)")
                     pub.log("정보 줄 입력")
-                disc = draft.get("disclosure") or {}
-                if disc.get("image") or disc.get("text"):
-                    await pub.disclosure_top(disc.get("image"), disc.get("text"))
             else:
                 await pub.title(draft["title"])
+            disc = draft.get("disclosure") or {}
+            if disc.get("image") or disc.get("text"):
+                await pub.disclosure_top(disc.get("image"), disc.get("text"))
             for block in draft["blocks"]:
                 name = handlers.get(block["type"])
                 if not name:
