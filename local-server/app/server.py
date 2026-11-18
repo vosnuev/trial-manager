@@ -493,6 +493,16 @@ async def publish(cid: str, body: PublishIn):
         raise HTTPException(409, f"이미 발행했거나 발행 여부가 불확실한 글이에요: {info.get('url') or info.get('note')}. "
                                  "블로그에서 확인한 뒤 다시 발행하려면 이 파일을 지워 주세요: " + str(marker))
     draft = _to_paths(cid, body.draft)
+    if body.publish:
+        from . import db
+        campaign = await asyncio.to_thread(_db_call, db.get_row, "campaigns", cid)
+        # 요청자가 보낸 검사 결과 대신 저장된 최신 가이드를 사용한다.
+        mission = {**(campaign.get("mission") or {}),
+                   "keywords": campaign.get("keywords") or [], "disclosure_required": True}
+        result = validate(draft, mission)
+        if not result["passed"]:
+            failed = [c["label"] + ": " + c["detail"] for c in result["checks"] if not c["ok"]]
+            raise HTTPException(422, "발행 전 미션 검사를 통과하지 못했어요. " + "; ".join(failed))
 
     async def work(log):
         from .naver_publisher import run

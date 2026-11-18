@@ -21,6 +21,7 @@ CAMPAIGN_SCHEMA = {
     "review_deadline": "YYYY-MM-DD (리뷰 마감) 또는 null",
     "keywords": ["필수 키워드"],
     "mission": {
+        "point_reward": "포인트(네이버페이 포인트 등)로 보상을 주면 금액(원, 숫자만), 아니면 null",
         "min_photos": "숫자 또는 null", "min_chars": "숫자 또는 null",
         "map_required": "bool", "video_required": "bool (동영상 or GIF 포함)",
         "disclosure_required": "bool", "guide_notes": "그 밖의 미션·주의사항 요약 (5줄 이내)",
@@ -51,9 +52,14 @@ URL: {url}
 def summarize_place(page_text: str) -> dict:
     prompt = f"""아래는 네이버 지도 가게 페이지 텍스트다. JSON만 출력하라. 없는 값은 null, 지어내지 마라.
 {{"name": "", "address": "", "phone": "", "hours": "영업시간 요약", "holiday": "정기휴무",
+  "station_exit": "가장 가까운 역과 출구 번호 (예: '강남역 3번 출구'). 페이지에 안 나와 있으면 null",
   "parking": true/false/null, "wifi": true/false/null, "reservation": true/false/null,
-  "group": true/false/null, "takeout": true/false/null, "menu": ["대표 메뉴 - 가격"],
+  "group": true/false/null, "takeout": true/false/null, "delivery": true/false/null,
+  "kids": true/false/null, "wheelchair": true/false/null,
+  "menu": ["대표 메뉴 - 가격"],
   "summary": "블로그 글에 쓸 가게 정보 요약 (5줄 이내)"}}
+편의시설(parking/wifi/reservation/group/takeout/delivery/kids/wheelchair)은 "편의·서비스" 같은
+항목에 명시적으로 적혀 있을 때만 true, "해당 없음"이거나 안 적혀 있으면 null로 둬라 (지어내지 마라).
 --- 페이지 텍스트 ---
 {page_text[:12000]}"""
     return ask_json(prompt)
@@ -85,7 +91,7 @@ def store_links(page_text: str, links: list[str]) -> list[dict]:
         if p.netloc.lower().endswith("instagram.com") and re.fullmatch(r"/[\w.]+/?", p.path or "") and u not in found:
             found.append(u)
     out = []
-    for u in found[:4]:
+    for u in found[:8]:
         host = urlparse(u).netloc.lower()
         if any(host == h or host.endswith("." + h) for h in SKIP_HOSTS):
             continue
