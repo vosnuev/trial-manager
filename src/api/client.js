@@ -41,12 +41,13 @@ export const base44 = {
     },
 
     /**
-     * 파일 업로드 (Supabase Storage)
+     * 파일 업로드 (Supabase Storage — 각 체험단별 폴더로 분리 저장)
      */
-    async UploadFile({ file }) {
+    async UploadFile({ file, campaignId }) {
       const { supabase } = await import('./supabaseClient');
-      const fileName = `${Date.now()}-${file.name}`;
-      const filePath = `campaigns/${fileName}`;
+      const safeId = campaignId ? String(campaignId).replace(/[^a-zA-Z0-9_-]/g, '') : 'general';
+      const fileName = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9_.-]/g, '_')}`;
+      const filePath = `campaigns/${safeId}/${fileName}`;
 
       const { error } = await supabase.storage
         .from('public-files')
@@ -56,7 +57,7 @@ export const base44 = {
 
       const { data: urlData } = supabase.storage.from('public-files').getPublicUrl(filePath);
 
-      return { file_url: urlData.publicUrl };
+      return { file_url: urlData.publicUrl, file_path: filePath };
     },
   },
 };

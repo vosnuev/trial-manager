@@ -141,27 +141,68 @@ def _http_url(url: str) -> str:
     return url
 
 
+class ImportIn(BaseModel):
+    url: str | None = None
+    text: str | None = None
+
+
 @app.post("/api/import", dependencies=[Depends(require_token)])
-async def import_campaign(body: UrlIn):
-    url = _http_url(body.url)
+async def import_campaign(body: ImportIn):
+    raw_url = (body.url or "").strip()
+    raw_text = (body.text or "").strip()
+    if not raw_url and not raw_text:
+        raise HTTPException(400, "링크 또는 텍스트를 입력해 주세요.")
 
     async def work(log):
-        from .extract import extract_campaign
-        log("페이지 읽는 중")
-        page = await fetch_page(url)
-        if len(page["text"].strip()) < 300:
-            raise RuntimeError("페이지 내용을 제대로 읽지 못했어요. 잠시 뒤 다시 시도하거나 사이트 로그인을 확인해 주세요.")
-        log("정보 정리 중 (Claude)")
-        data = await asyncio.to_thread(extract_campaign, page["text"], page["final_url"],
+        from .extract import extract_campaign, normalize_channel
+        page_text = raw_text
+        page_url = raw_url
+        page_title = ""
+        banner = None
+
+        if raw_url:
+            log("페이지 읽는 중")
+            page = await fetch_page(_http_url(raw_url))
+            if len(page["text"].strip()) < 300 and not raw_text:
+                raise RuntimeError("페이지 내용을 제대로 읽지 못했어요. 텍스트를 직접 복사해서 붙여넣어 주세요.")
+            page_text = page["text"]
+            page_url = page["final_url"]
+            page_title = page.get("title", "")
+            banner = next((u for u in page.get("images", []) if "gongjeong" in u), None)
+
+        log("정보 정리 중 (AI)")
+        data = await asyncio.to_thread(extract_campaign, page_text, page_url,
                                        dt.date.today().isoformat())
-        from .extract import normalize_channel
-        data["channel"] = normalize_channel(data.get("channel"), page["title"] + " " + (data.get("name") or ""))
+        data["channel"] = normalize_channel(data.get("channel"), page_title + " " + (data.get("name") or ""))
         if not data.get("name"):
-            raise RuntimeError("체험단 이름을 찾지 못했어요. 링크가 체험단 상세 페이지인지 확인해 주세요.")
-        data["campaign_link"] = url
-        data["guide_raw"] = page["text"][:20000]
-        banner = next((u for u in page["images"] if "gongjeong" in u), None)
+            raise RuntimeError("체험단 이름을 찾지 못했어요. 텍스트에 가게 이름이 포함되어 있는지 확인해 주세요.")
+        data["campaign_link"] = raw_url or ""
+        data["guide_raw"] = page_text[:20000]
         data["disclosure_image_url"] = banner
+
+        # 네이버 지도에서 주소 및 근처역 정보 자동 보강
+        query = data.get("visit_address") or data.get("name")
+        if query:
+            try:
+                from .browser import find_place
+                log(f"네이버 지도에서 '{query}' 위치 정보 찾는 중")
+                pid = await find_place(query)
+                if pid:
+                    place_page = await fetch_page(f"https://m.place.naver.com/place/{pid}/home")
+                    from .extract import summarize_place, store_links
+                    pinfo = await asyncio.to_thread(summarize_place, place_page["text"])
+                    data["place_info"] = pinfo
+                    data["naver_place_url"] = f"https://map.naver.com/p/entry/place/{pid}"
+                    if pinfo.get("address") and not data.get("visit_address"):
+                        data["visit_address"] = pinfo["address"]
+                    if pinfo.get("station_exit"):
+                        st_m = re.search(r"([\w가-힣]+역)", pinfo["station_exit"])
+                        if st_m:
+                            st_name = st_m.group(1).replace("역", "")
+                            data["nearby_stations"] = [{"text": st_name, "color": "#00A84D"}]
+            except Exception as e:
+                log(f"네이버 지도 보강 생략 ({e})")
+
         return data
 
     return {"job": _start_job("import", work)}
