@@ -403,7 +403,7 @@ export default function BlogWorkspace({ campaign: initial, open, onOpenChange })
                 {busy === 'publish' ? <Loader2 className="w-3 h-3 animate-spin mr-1" /> : <Send className="w-3 h-3 mr-1" />}발행하기
               </Button>
             </div>
-            {validation && !validation.passed && <p className="text-xs text-red-600">미션 검사에 빠진 항목이 있어요. 그래도 발행할 수는 있어요.</p>}
+            {validation && !validation.passed && <p className="text-xs text-red-600">미션 검사에 빠진 항목이 있어요. 수정 후 다시 검사해 주세요. 실제 발행 전에는 최신 가이드로 다시 검사합니다.</p>}
           </Step>
 
           {log.length > 0 && <ul className="text-xs text-slate-500">{log.map((l, i) => <li key={i}>· {l}</li>)}</ul>}

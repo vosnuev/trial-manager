@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { CHANNELS, channelOf, isBlog } from '@/components/campaign/ChannelBadge';
+import { localServer } from '@/api/localServer';
 import { X, MapPin, Calendar, Clock, Phone, ExternalLink, Link as LinkIcon, PenLine, CheckCircle2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { ko } from 'date-fns/locale';
@@ -15,6 +16,19 @@ export default function CampaignDetail({ campaign, onClose, onOpenBlog, onChange
   const [scheduledTime, setScheduledTime] = useState(campaign?.scheduled_time || '');
   const [savingSchedule, setSavingSchedule] = useState(false);
   const [savingVisited, setSavingVisited] = useState(false);
+  const [mapUrl, setMapUrl] = useState(campaign?.naver_place_url || campaign?.map_url || '');
+  const [savingMap, setSavingMap] = useState(false);
+  const [mapError, setMapError] = useState('');
+  const [pointReward, setPointReward] = useState(campaign?.mission?.point_reward ?? '');
+  const [savingPoint, setSavingPoint] = useState(false);
+
+  useEffect(() => {
+    setPointReward(campaign?.mission?.point_reward ?? '');
+  }, [campaign?.id, campaign?.mission?.point_reward]);
+
+  useEffect(() => {
+    setMapUrl(campaign?.naver_place_url || campaign?.map_url || '');
+  }, [campaign?.id, campaign?.naver_place_url, campaign?.map_url]);
 
   useEffect(() => {
     setScheduledDate(campaign?.scheduled_date || '');
@@ -49,6 +63,44 @@ export default function CampaignDetail({ campaign, onClose, onOpenBlog, onChange
       await onUpdate?.({ visited: !!checked });
     } finally {
       setSavingVisited(false);
+    }
+  };
+
+  const savePointReward = async () => {
+    setSavingPoint(true);
+    try {
+      const n = pointReward === '' ? null : Number(pointReward);
+      await onUpdate?.({ mission: { ...(campaign.mission || {}), point_reward: n } });
+    } finally {
+      setSavingPoint(false);
+    }
+  };
+
+  const saveMapUrl = async () => {
+    const url = mapUrl.trim();
+    setSavingMap(true);
+    setMapError('');
+    try {
+      if (!url) {
+        await onUpdate?.({ naver_place_url: null });
+        return;
+      }
+      let patch = { naver_place_url: url };
+      try {
+        // 네이버 지도 페이지에서 주소·영업시간·편의시설·SNS링크를 가져와 같이 저장한다
+        const info = await localServer.placeInfo(url);
+        patch = { ...patch, place_info: info };
+        if (info.address) patch.visit_address = info.address;
+        if (info.station_exit && !(campaign.nearby_stations?.length)) {
+          patch.nearby_stations = [{ text: info.station_exit, color: '#94a3b8' }];
+        }
+      } catch (e) {
+        // 지도 URL 저장은 그대로 진행하고, 부가정보 가져오기 실패만 알린다
+        setMapError(`가게 정보를 가져오지 못했어요: ${e.message}`);
+      }
+      await onUpdate?.(patch);
+    } finally {
+      setSavingMap(false);
     }
   };
 
@@ -199,6 +251,22 @@ export default function CampaignDetail({ campaign, onClose, onOpenBlog, onChange
             </div>
           )}
 
+          <div className="space-y-1.5">
+            <div className="text-sm font-medium text-slate-500">포인트 보상</div>
+            <div className="flex gap-2 items-center">
+              <Input type="number" value={pointReward}
+                onChange={(e) => setPointReward(e.target.value)}
+                placeholder="예: 5000 (포인트로 주는 체험단이면 입력)" className="flex-1" />
+              <span className="text-sm text-slate-500">원</span>
+              <Button size="sm" disabled={savingPoint} onClick={savePointReward}>저장</Button>
+            </div>
+            {campaign.mission?.point_reward > 0 && (
+              <Badge className="bg-amber-100 text-amber-700 border-amber-200">
+                💰 포인트 {Number(campaign.mission.point_reward).toLocaleString()}원
+              </Badge>
+            )}
+          </div>
+
 
           {campaign.notes && (
             <div>
@@ -233,17 +301,46 @@ export default function CampaignDetail({ campaign, onClose, onOpenBlog, onChange
             <p className="text-sm text-slate-500 bg-slate-50 rounded p-2">릴스·클립 자동화는 아직 보류 중이에요. 목록과 일정 관리만 돼요.</p>
           )}
 
-          <div className="flex gap-2 pt-4 border-t">
-            {(campaign.naver_place_url || campaign.map_url) && (
-              <Button
-                variant="outline"
-                className="flex-1"
-                onClick={() => window.open(campaign.naver_place_url || campaign.map_url, '_blank')}
-              >
-                <ExternalLink className="w-4 h-4 mr-2" />
-                네이버 지도
+          <div className="pt-4 border-t space-y-1.5">
+            <div className="text-sm font-medium text-slate-500">네이버 지도 URL</div>
+            <div className="flex gap-2">
+              <Input value={mapUrl} onChange={(e) => setMapUrl(e.target.value)}
+                placeholder="https://map.naver.com/p/entry/place/..." className="flex-1" />
+              <Button size="sm" disabled={savingMap} onClick={saveMapUrl}>
+                {savingMap ? '가져오는 중…' : '저장'}
               </Button>
+              {(campaign.naver_place_url || campaign.map_url) && (
+                <Button variant="outline" size="icon"
+                  onClick={() => window.open(campaign.naver_place_url || campaign.map_url, '_blank')}>
+                  <ExternalLink className="w-4 h-4" />
+                </Button>
+              )}
+            </div>
+            {mapError && <p className="text-xs text-red-600">{mapError}</p>}
+            {campaign.place_info && (
+              <div className="text-xs text-slate-500 space-y-1 bg-slate-50 rounded p-2">
+                {campaign.place_info.hours && <div>영업시간: {campaign.place_info.hours}</div>}
+                {campaign.place_info.station_exit && <div>{campaign.place_info.station_exit}</div>}
+                <div className="flex gap-1 flex-wrap">
+                  {[['group', '단체'], ['takeout', '포장'], ['wifi', '무선인터넷'], ['reservation', '예약'],
+                    ['kids', '유아'], ['wheelchair', '휠체어'], ['delivery', '배달']]
+                    .filter(([key]) => campaign.place_info[key])
+                    .map(([key, label]) => <Badge key={key} variant="outline" className="text-xs">{label}</Badge>)}
+                </div>
+                {campaign.place_info.links?.length > 0 && (
+                  <div className="flex gap-2 flex-wrap">
+                    {campaign.place_info.links.map((l, i) => (
+                      <a key={i} href={l.url} target="_blank" rel="noreferrer" className="text-blue-600 underline">
+                        {l.label}
+                      </a>
+                    ))}
+                  </div>
+                )}
+              </div>
             )}
+          </div>
+
+          <div className="flex gap-2">
             {campaign.campaign_link && (
               <Button
                 variant="outline"
