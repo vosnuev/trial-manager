@@ -38,3 +38,6 @@ __pycache__/
 .agentsroom/fork-context-*.txt
 .agentsroom/transfer-context-*.txt
 .agentsroom/handoff-context-*.txt
+.claude/settings.local.json
+.agents/mcp_config.json
+.agents/hooks.json
