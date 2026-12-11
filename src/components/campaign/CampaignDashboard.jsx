@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { format, parseISO } from 'date-fns';
 import { ko } from 'date-fns/locale';
 import {
@@ -83,7 +83,7 @@ function MiniCalendar({ campaigns }) {
 export default function CampaignDashboard({
   activeTab, setActiveTab, campaigns, filteredCampaigns, selectedDate, setSelectedDate,
   campaignsForSelectedDate, searchQuery, setSearchQuery, onImport, onLogin, onCreate,
-  onEdit, onDelete, onSelect, onOpenBlog,
+  onEdit, onDelete, onSelect, onOpenBlog, onBulkVisited,
 }) {
   const scheduled = campaigns
     .filter(campaign => campaign.scheduled_date)
@@ -93,6 +93,23 @@ export default function CampaignDashboard({
     .filter(campaign => campaign.review_deadline)
     .sort((a, b) => a.review_deadline.localeCompare(b.review_deadline))[0];
   const writingCount = campaigns.filter(campaign => campaign.blog_status === '작성중').length;
+
+    const [selectedIds, setSelectedIds] = useState([]);
+    const [bulkSaving, setBulkSaving] = useState(false);
+    const visibleIds = filteredCampaigns.map(campaign => campaign.id);
+    const allVisibleSelected = visibleIds.length > 0 && visibleIds.every(id => selectedIds.includes(id));
+    const toggleSelect = (id) => setSelectedIds(selectedIds.includes(id)
+                                                    ? selectedIds.filter(selectedId => selectedId !== id)
+                                                    : [...selectedIds, id]);
+    const toggleSelectAllVisible = () => {
+          if (allVisibleSelected) setSelectedIds(selectedIds.filter(id => !visibleIds.includes(id)));
+          else setSelectedIds(Array.from(new Set([...selectedIds, ...visibleIds])));
+    };
+    const markSelectedVisited = async () => {
+          if (!selectedIds.length || bulkSaving || !onBulkVisited) return;
+          setBulkSaving(true);
+          try { await onBulkVisited(selectedIds); setSelectedIds([]); } catch (e) { console.error('일괄 체험완료 저장에 실패했어요.', e); } finally { setBulkSaving(false); }
+    };
 
   const navItems = [
     ['campaigns', Home, '홈'],
@@ -148,6 +165,19 @@ export default function CampaignDashboard({
             {navItems.map(([id, Icon, label]) => <button key={id} onClick={() => setActiveTab(id)} className={`flex shrink-0 items-center gap-1 rounded-md px-3 py-2 text-xs ${activeTab === id ? 'bg-[#eae6df] font-semibold' : 'bg-[#fbfbfa]'}`}><Icon className="h-4 w-4" />{label}</button>)}
           </div>
 
+          {(activeTab === 'campaigns' || activeTab === 'board') && (
+                      <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-[#e5e3df] bg-[#fbfbfa] px-3 py-2">
+                                          <button type="button" onClick={toggleSelectAllVisible} className="flex items-center gap-1.5 text-xs font-semibold text-[#3a3a3c]">
+                                            {allVisibleSelected ? <CheckCircle2 className="h-4 w-4 text-[#f0a33a]" /> : <Circle className="h-4 w-4 text-[#b9b6b0]" />}
+                                                                전체선택
+                                          </button>
+                                          <span className="text-xs text-[#7c7c82]">{selectedIds.length}개 선택됨</span>
+                                                            <div className="ml-auto flex items-center gap-2">
+                                                                                  <button type="button" onClick={() => setSelectedIds([])} disabled={!selectedIds.length} className="rounded-md px-2 py-1.5 text-xs text-[#7c7c82] hover:bg-[#f1efeb] disabled:opacity-40">선택 해제</button>
+                                                                                  <Button size="sm" onClick={markSelectedVisited} disabled={!selectedIds.length || bulkSaving} className="bg-[#1d1d1f] text-white hover:bg-[#3a3a3c]">{bulkSaving ? '저장 중…' : `선택한 ${selectedIds.length}개 체험완료`}</Button>
+                                                            </div>
+                      </div>
+                    )}
           {activeTab === 'campaigns' && (
             <section>
               <div className="mb-2 flex items-center justify-between gap-3">
@@ -162,8 +192,11 @@ export default function CampaignDashboard({
                   const isDone = !!campaign.visited;
                   const itemColor = campaign.color || '#6b7280';
                   return (
-                    <article key={campaign.id} tabIndex={0} role="button" onClick={() => onSelect(campaign)} onKeyDown={event => event.key === 'Enter' && onSelect(campaign)} className={`group grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-4 border-b border-[#efedea] px-2.5 py-3 transition hover:bg-[#f5f4f1] sm:grid-cols-[minmax(0,1fr)_auto_auto] relative pl-4 ${isDone ? 'opacity-55' : ''}`}>
+                    <article key={campaign.id} tabIndex={0} role="button" onClick={() => onSelect(campaign)} onKeyDown={event => event.key === 'Enter' && onSelect(campaign)} className={`group grid cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 border-b border-[#efedea] px-2.5 py-3 transition hover:bg-[#f5f4f1] sm:grid-cols-[auto_minmax(0,1fr)_auto_auto] relative pl-4 ${isDone ? 'opacity-55' : ''}`}>
                       <div className="absolute left-0 top-2 bottom-2 w-1 rounded-r" style={{ backgroundColor: itemColor }} />
+                                            <button type="button" aria-label={selectedIds.includes(campaign.id) ? '선택 해제' : '선택'} onClick={event => { event.stopPropagation(); toggleSelect(campaign.id); }} className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full">
+                                              {selectedIds.includes(campaign.id) ? <CheckCircle2 className="h-5 w-5 text-[#f0a33a]" /> : <Circle className="h-5 w-5 text-[#b9b6b0]" />}
+                                            </button>
                       <div className="min-w-0">
                         <h3 className={`flex items-center gap-2 text-sm font-semibold ${isDone ? 'line-through text-slate-500' : 'text-slate-900'}`}>
                           {isDone ? <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" /> : <Circle className="w-4 h-4 shrink-0" style={{ color: itemColor }} />}
@@ -238,8 +271,11 @@ export default function CampaignDashboard({
                             <div className="absolute left-0 top-0 bottom-0 w-1 rounded-l" style={{ backgroundColor: itemColor }} />
                             <div className="flex items-center gap-1.5">
                               {isDone ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" /> : <Circle className="w-3.5 h-3.5 shrink-0" style={{ color: itemColor }} />}
-                              <h3 className={`text-sm font-semibold truncate ${isDone ? 'line-through text-slate-500' : 'text-slate-900'}`}>{campaign.name}</h3>
-                            </div>
+                              <h3 className={`text-sm font-semibold truncate ${isDone ? 'line-through text-slate-500' : 'text-slate-900'}`}>{campaign.name}</h3
+                             <button type="button" aria-label={selectedIds.includes(campaign.id) ? '선택 해제' : '선택'} onClick={event => { event.stopPropagation(); toggleSelect(campaign.id); }} className="ml-auto flex h-5 w-5 shrink-0 items-center justify-center rounded-full">
+                           {selectedIds.includes(campaign.id) ? <CheckCircle2 className="h-5 w-5 text-[#f0a33a]" /> : <Circle className="h-5 w-5 text-[#b9b6b0]" />}
+                             </button>
+                                         </div>
                             <p className="mt-1 text-[11px] text-[#5f5f66]">{channelLabel(campaign)} · {campaign.blog_status || '미작성'}</p>
                             <dl className="mt-3 space-y-1 text-[11px]">
                               <div className="flex justify-between gap-2"><dt className="text-[#7c7c82]">마감</dt><dd>{shortDate(campaign.review_deadline)}</dd></div>
