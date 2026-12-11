@@ -271,7 +271,7 @@ export default function CampaignDashboard({
                             <div className="absolute left-0 top-0 bottom-0 w-1 rounded-l" style={{ backgroundColor: itemColor }} />
                             <div className="flex items-center gap-1.5">
                               {isDone ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" /> : <Circle className="w-3.5 h-3.5 shrink-0" style={{ color: itemColor }} />}
-                              <h3 className={`text-sm font-semibold truncate ${isDone ? 'line-through text-slate-500' : 'text-slate-900'}`}>{campaign.name}</h3
+                              <h3 className={`text-sm font-semibold truncate ${isDone ? 'line-through text-slate-500' : 'text-slate-900'}`}>{campaign.name}</h3>
                              <button type="button" aria-label={selectedIds.includes(campaign.id) ? '선택 해제' : '선택'} onClick={event => { event.stopPropagation(); toggleSelect(campaign.id); }} className="ml-auto flex h-5 w-5 shrink-0 items-center justify-center rounded-full">
                            {selectedIds.includes(campaign.id) ? <CheckCircle2 className="h-5 w-5 text-[#f0a33a]" /> : <Circle className="h-5 w-5 text-[#b9b6b0]" />}
                              </button>
