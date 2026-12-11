@@ -23,7 +23,12 @@ export default async function handler(req, res) {
   }
 
   const { slug } = req.query;
-  const parts = Array.isArray(slug) ? slug : (slug ? slug.split('/') : []);
+    let parts = Array.isArray(slug) ? slug : (slug ? slug.split('/') : []);
+  if (parts.length === 0) {
+    const pathname = (req.url || '').split('?')[0];
+    const m = pathname.match(/^\/(?:local-api\/)?api\/db\/(.+)$/);
+    if (m) parts = m[1].split('/').filter(Boolean);
+  }
   const table = parts[0];
   const rowId = parts[1];
 
