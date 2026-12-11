@@ -217,6 +217,10 @@ export default function Home() {
         onCreate={() => setShowCampaignForm(true)}
         onEdit={handleEdit}
         onDelete={(id) => deleteMutation.mutate(id)}
+        onBulkVisited={async (ids) => {
+          await Promise.all(ids.map((id) => base44.entities.Campaign.update(id, { visited: true })));
+            queryClient.invalidateQueries({ queryKey: ['campaigns'] });
+        }}
         onSelect={setSelectedCampaign}
         onOpenBlog={() => setBlogCampaign(campaigns.find(campaign => campaign.blog_status === '작성중') || campaigns[0])}
       />
