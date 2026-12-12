@@ -4,7 +4,9 @@
   "outputDirectory": "dist",
   "rewrites": [
     { "source": "/local-api/health", "destination": "/api/health" },
+    { "source": "/local-api/api/db/:table/:id", "destination": "/api/db/:table?slug=:table/:id" },
     { "source": "/local-api/api/db/:path*", "destination": "/api/db/:path*" },
+    { "source": "/api/db/:table/:id", "destination": "/api/db/:table?slug=:table/:id" },
     { "source": "/local-api/(.*)", "destination": "/api/local-server-fallback" },
     { "source": "/((?!api/|local-api/).*)", "destination": "/index.html" }
   ]
