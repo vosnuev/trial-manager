@@ -55,7 +55,7 @@ function MiniCalendar({ campaigns }) {
   return (
     <section>
       <div className="mb-3 flex items-center justify-between text-xs font-semibold">
-        <span>{format(today, 'M월 yyyy')}</span>
+        <span>{format(today, 'yyyy년 M월')}</span>
         <span className="font-normal text-[#7c7c82]">오늘 {format(today, 'M/d')}</span>
       </div>
       <div className="grid grid-cols-7 text-center text-[10px] text-[#7c7c82]">
@@ -85,12 +85,25 @@ export default function CampaignDashboard({
   campaignsForSelectedDate, searchQuery, setSearchQuery, onImport, onLogin, onCreate,
   onEdit, onDelete, onSelect, onOpenBlog, onBulkVisited,
 }) {
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+
   const scheduled = campaigns
     .filter(campaign => campaign.scheduled_date)
     .sort((a, b) => a.scheduled_date.localeCompare(b.scheduled_date));
-  const nextVisit = scheduled.find(campaign => dateValue(campaign.scheduled_date) >= new Date()) || scheduled[0];
+  // 지난 방문은 '다음 방문'이 아니다 — 오늘 이후만 본다
+  const upcoming = scheduled.filter(campaign => {
+    const date = dateValue(campaign.scheduled_date);
+    return date && date >= startOfToday;
+  });
+  const nextVisit = upcoming[0] || null;
+  // 마감도 이미 지난 것·체험 끝난 것은 '다음 마감'이 아니다
   const nearestDeadline = campaigns
-    .filter(campaign => campaign.review_deadline)
+    .filter(campaign => campaign.review_deadline && !campaign.visited)
+    .filter(campaign => {
+      const date = dateValue(campaign.review_deadline);
+      return date && date >= startOfToday;
+    })
     .sort((a, b) => a.review_deadline.localeCompare(b.review_deadline))[0];
   const writingCount = campaigns.filter(campaign => campaign.blog_status === '작성중').length;
 
@@ -120,12 +133,12 @@ export default function CampaignDashboard({
 
   return (
     <div className="min-h-screen bg-white font-sans text-[#1d1d1f]">
-      <header className="sticky top-0 z-20 flex h-[52px] items-center justify-between border-b border-[#e5e3df] bg-white px-5">
+      <header className="sticky top-0 z-20 flex h-[52px] items-center justify-between border-b border-[#e5e3df] bg-white px-3 sm:px-5">
         <div className="text-base font-bold tracking-tight">체험<span className="text-[#7a4500]">관</span></div>
         <div className="flex items-center gap-1">
           <span className="mr-2 hidden text-xs text-[#7c7c82] sm:inline">{format(new Date(), 'yyyy년 M월 d일 (EEE)', { locale: ko })}</span>
-          <button onClick={onImport} className="rounded-md px-2.5 py-1.5 text-xs font-semibold text-[#7a4500] transition hover:bg-[#fdf1e2]">링크로 추가</button>
-          <button onClick={onLogin} className="rounded-md px-2.5 py-1.5 text-xs font-medium text-[#3a3a3c] transition hover:bg-[#f5f4f1]">사이트 로그인</button>
+          <button onClick={onImport} className="rounded-md px-2.5 py-2 text-xs font-semibold text-[#7a4500] transition hover:bg-[#fdf1e2] sm:py-1.5">링크로 추가</button>
+          <button onClick={onLogin} className="rounded-md px-2 py-2 text-xs font-medium text-[#3a3a3c] transition hover:bg-[#f5f4f1] sm:px-2.5 sm:py-1.5">로그인</button>
         </div>
       </header>
 
@@ -152,17 +165,17 @@ export default function CampaignDashboard({
           )}
         </aside>
 
-        <main className="min-w-0 px-4 py-6 sm:px-8 sm:py-7">
-          <div className="mb-5 flex items-start justify-between gap-4">
+        <main className="min-w-0 px-3 py-4 sm:px-8 sm:py-7">
+          <div className="mb-4 flex items-start justify-between gap-3 sm:mb-5 sm:gap-4">
             <div>
-              <h1 className="text-[26px] font-bold leading-tight tracking-[-0.02em]">{{ campaigns: '홈', schedule: '캘린더', board: '보드', map: '지도' }[activeTab]}</h1>
-              <p className="mt-1 text-xs text-[#5f5f66]">{campaigns.length}개 캠페인 · 방문 예정 {scheduled.length}건{nearestDeadline ? ` · 다음 마감 ${shortDate(nearestDeadline.review_deadline)}` : ''}</p>
+              <h1 className="text-[22px] font-bold leading-tight tracking-[-0.02em] sm:text-[26px]">{{ campaigns: '홈', schedule: '캘린더', board: '보드', map: '지도' }[activeTab]}</h1>
+              <p className="mt-1 text-xs text-[#5f5f66]">{campaigns.length}개 캠페인 · 방문 예정 {upcoming.length}건{nearestDeadline ? ` · 다음 마감 ${shortDate(nearestDeadline.review_deadline)}` : ''}</p>
             </div>
-            <Button onClick={onCreate} size="sm" className="bg-[#1d1d1f] text-white hover:bg-[#3a3a3c]"><Plus className="mr-1 h-4 w-4" />직접 입력</Button>
+            <Button onClick={onCreate} size="sm" className="shrink-0 bg-[#1d1d1f] text-white hover:bg-[#3a3a3c]"><Plus className="mr-1 h-4 w-4" />직접 입력</Button>
           </div>
 
-          <div className="mb-4 flex gap-1 overflow-x-auto lg:hidden">
-            {navItems.map(([id, Icon, label]) => <button key={id} onClick={() => setActiveTab(id)} className={`flex shrink-0 items-center gap-1 rounded-md px-3 py-2 text-xs ${activeTab === id ? 'bg-[#eae6df] font-semibold' : 'bg-[#fbfbfa]'}`}><Icon className="h-4 w-4" />{label}</button>)}
+          <div className="mb-4 flex gap-1 overflow-x-auto pb-1 lg:hidden">
+            {navItems.map(([id, Icon, label]) => <button key={id} onClick={() => setActiveTab(id)} className={`flex shrink-0 items-center gap-1 rounded-md px-3 py-2.5 text-xs ${activeTab === id ? 'bg-[#eae6df] font-semibold' : 'bg-[#fbfbfa]'}`}><Icon className="h-4 w-4" />{label}</button>)}
           </div>
 
           {(activeTab === 'campaigns' || activeTab === 'board') && (
@@ -192,7 +205,7 @@ export default function CampaignDashboard({
                   const isDone = !!campaign.visited;
                   const itemColor = campaign.color || '#6b7280';
                   return (
-                    <article key={campaign.id} tabIndex={0} role="button" onClick={() => onSelect(campaign)} onKeyDown={event => event.key === 'Enter' && onSelect(campaign)} className={`group grid cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 border-b border-[#efedea] px-2.5 py-3 transition hover:bg-[#f5f4f1] sm:grid-cols-[auto_minmax(0,1fr)_auto_auto] relative pl-4 ${isDone ? 'opacity-55' : ''}`}>
+                    <article key={campaign.id} tabIndex={0} role="button" onClick={() => onSelect(campaign)} onKeyDown={event => event.key === 'Enter' && onSelect(campaign)} className={`group grid cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-2 sm:gap-4 border-b border-[#efedea] px-2.5 py-3 transition hover:bg-[#f5f4f1] relative pl-4 ${isDone ? 'opacity-55' : ''}`}>
                       <div className="absolute left-0 top-2 bottom-2 w-1 rounded-r" style={{ backgroundColor: itemColor }} />
                                             <button type="button" aria-label={selectedIds.includes(campaign.id) ? '선택 해제' : '선택'} onClick={event => { event.stopPropagation(); toggleSelect(campaign.id); }} className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full">
                                               {selectedIds.includes(campaign.id) ? <CheckCircle2 className="h-5 w-5 text-[#f0a33a]" /> : <Circle className="h-5 w-5 text-[#b9b6b0]" />}
@@ -205,6 +218,10 @@ export default function CampaignDashboard({
                         <p className="mt-1 truncate text-[11px] text-[#5f5f66]">{channelLabel(campaign)} · {campaign.blog_status || '미작성'} · {stationOf(campaign)}</p>
                       </div>
                       <div className="text-right text-xs tabular-nums"><strong className="block font-semibold">{shortDate(campaign.review_deadline)}</strong><span className={isDone ? 'text-emerald-600 font-medium' : 'text-[#7c7c82]'}>{isDone ? '체험 완료' : '체험 전'}</span></div>
+                      <div className="flex shrink-0 gap-1 sm:hidden">
+                        <button onClick={event => { event.stopPropagation(); onEdit(campaign); }} className="rounded px-2 py-1 text-[11px] text-[#3a3a3c] hover:bg-white">수정</button>
+                        <button onClick={event => { event.stopPropagation(); onDelete(campaign.id); }} className="rounded px-2 py-1 text-[11px] text-red-600 hover:bg-white">삭제</button>
+                      </div>
                       <div className="hidden gap-1 opacity-0 transition group-hover:opacity-100 sm:flex">
                         <button onClick={event => { event.stopPropagation(); onEdit(campaign); }} className="rounded px-2 py-1 text-[11px] hover:bg-white">수정</button>
                         <button onClick={event => { event.stopPropagation(); onDelete(campaign.id); }} className="rounded px-2 py-1 text-[11px] text-red-600 hover:bg-white">삭제</button>
@@ -307,8 +324,8 @@ export default function CampaignDashboard({
           <section className="mt-6 border-t border-[#e5e3df] pt-4">
             <h2 className="mb-2 text-[10px] font-semibold tracking-[0.06em] text-[#7c7c82]">리마인더</h2>
             <div className="space-y-0">
-              {scheduled.slice(0, 3).map(campaign => <button key={campaign.id} onClick={() => onSelect(campaign)} className="flex w-full gap-2 border-b border-[#efedea] py-2.5 text-left"><span className="mt-1.5 h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: campaign.color || '#1f8fae' }} /><span><strong className="block text-xs">{shortDate(campaign.scheduled_date)} {campaign.scheduled_time || ''}</strong><span className="text-[11px] text-[#5f5f66]">{campaign.name} 방문</span></span></button>)}
-              {!scheduled.length && <p className="text-[11px] text-[#7c7c82]">예정된 방문이 없습니다.</p>}
+              {upcoming.slice(0, 3).map(campaign => <button key={campaign.id} onClick={() => onSelect(campaign)} className="flex w-full gap-2 border-b border-[#efedea] py-2.5 text-left"><span className="mt-1.5 h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: campaign.color || '#1f8fae' }} /><span><strong className="block text-xs">{shortDate(campaign.scheduled_date)} {campaign.scheduled_time || ''}</strong><span className="text-[11px] text-[#5f5f66]">{campaign.name} 방문</span></span></button>)}
+              {!upcoming.length && <p className="text-[11px] text-[#7c7c82]">예정된 방문이 없습니다.</p>}
             </div>
           </section>
           <section className="mt-6 grid grid-cols-2 gap-2 border-t border-[#e5e3df] pt-4 text-xs">

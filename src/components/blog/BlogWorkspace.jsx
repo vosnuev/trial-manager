@@ -68,12 +68,17 @@ export default function BlogWorkspace({ campaign: initial, open, onOpenChange })
       return next;
     });
   };
-  const save = (patchOrFn) => {
+  const save = (patchOrFn, opts = {}) => {
     const run = async () => {
       const cur = cRef.current;
-      const patch = typeof patchOrFn === 'function' ? patchOrFn(cur) : patchOrFn;
+      // async 함수를 넘겨도 값이 제대로 풀리도록 await 한다(예전엔 Promise를 그대로 펼쳐 저장이 비었다)
+      const patch = typeof patchOrFn === 'function' ? await patchOrFn(cur) : patchOrFn;
       const next = { ...patch };
-      if ((cur.blog_status || '미작성') === '미작성' && !('blog_status' in patch)) next.blog_status = '작성중';
+      // 상태를 '작성중'으로 올리는 건 실제로 작업을 했을 때만 한다.
+      // 예전에는 저장할 때마다 올려서, 창을 열었다 닫기만 해도(공정위 문구 칸 blur) 상태가 바뀌었다.
+      if (opts.markWriting && (cur.blog_status || '미작성') === '미작성' && !('blog_status' in patch)) {
+        next.blog_status = '작성중';
+      }
       const updated = await base44.entities.Campaign.update(cur.id, next);
       setLocal((prev) => ({ ...prev, ...updated }));
       qc.invalidateQueries({ queryKey: ['campaigns'] });
@@ -122,7 +127,7 @@ export default function BlogWorkspace({ campaign: initial, open, onOpenChange })
     const r = await localServer.uploadMedia(c.id, files, mosaicOn);
     if (r.errors?.length) setError(r.errors.join('\n'));
     setMedia((m) => [...m, ...r.items]);
-    if ((cRef.current.blog_status || '미작성') === '미작성') await save({});
+    if ((cRef.current.blog_status || '미작성') === '미작성') await save({}, { markWriting: true });
   });
   const uploadPhotos = uploadWith('upload-photo', mosaicPhotos);
   const uploadVideos = uploadWith('upload-video', mosaicVideos);

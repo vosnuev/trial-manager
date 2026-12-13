@@ -356,23 +356,23 @@ export default function CampaignForm({ onSubmit, initialData, onCancel }) {
                 type="button"
                 onClick={() => {
                   const d = new Date();
-                  const sat = addDays(d, (6 - d.getDay() + 7) % 7 || 7);
+                  const sat = addDays(d, (6 - d.getDay() + 7) % 7);
                   handleChange('scheduled_date', format(sat, 'yyyy-MM-dd'));
                 }}
-                className="px-2 py-1.5 rounded-lg border border-blue-200 bg-white hover:bg-blue-50 text-xs font-semibold text-blue-700 transition"
+                className="px-2 py-2.5 sm:py-1.5 rounded-lg border border-blue-200 bg-white hover:bg-blue-50 text-xs font-semibold text-blue-700 transition"
               >
-                이번주 토 ({format(addDays(new Date(), (6 - new Date().getDay() + 7) % 7 || 7), 'M/d')})
+                이번주 토 ({format(addDays(new Date(), (6 - new Date().getDay() + 7) % 7), 'M/d')})
               </button>
               <button
                 type="button"
                 onClick={() => {
                   const d = new Date();
-                  const sun = addDays(d, (7 - d.getDay() + 7) % 7 || 7);
+                  const sun = addDays(d, (7 - d.getDay() + 7) % 7);
                   handleChange('scheduled_date', format(sun, 'yyyy-MM-dd'));
                 }}
-                className="px-2 py-1.5 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-xs font-semibold text-rose-600 transition"
+                className="px-2 py-2.5 sm:py-1.5 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-xs font-semibold text-rose-600 transition"
               >
-                이번주 일 ({format(addDays(new Date(), (7 - new Date().getDay() + 7) % 7 || 7), 'M/d')})
+                이번주 일 ({format(addDays(new Date(), (7 - new Date().getDay() + 7) % 7), 'M/d')})
               </button>
             </div>
 

@@ -139,7 +139,7 @@ export default function MonthlyCalendar({ campaigns = [], onDateClick, selectedD
         days.push(
           <div
             key={day.toISOString()}
-            className={`min-h-[88px] p-1.5 border border-slate-100 rounded-lg cursor-pointer transition-all flex flex-col justify-between ${
+            className={`min-h-[52px] sm:min-h-[88px] p-1 sm:p-1.5 border border-slate-100 rounded-md sm:rounded-lg cursor-pointer transition-all flex flex-col justify-between ${
               !isCurrentMonth ? 'bg-slate-50/60 text-slate-300' : 'bg-white hover:border-slate-300 hover:shadow-xs'
             } ${isSelected ? 'ring-2 ring-orange-500 bg-orange-50/40' : ''}`}
             onClick={() => onDateClick?.(cloneDay)}
@@ -147,21 +147,34 @@ export default function MonthlyCalendar({ campaigns = [], onDateClick, selectedD
             {/* 날짜 숫자 */}
             <div className="flex items-center justify-between">
               <span
-                className={`text-xs font-semibold flex items-center justify-center w-6 h-6 rounded-full ${
+                className={`text-[11px] sm:text-xs font-semibold flex items-center justify-center w-5 h-5 sm:w-6 sm:h-6 rounded-full ${
                   isToday ? 'bg-orange-500 text-white font-bold' : isCurrentMonth ? dateColor : 'text-slate-300'
                 }`}
               >
                 {formattedDate}
               </span>
               {campaignsOnDay.length > 0 && (
-                <span className="text-[10px] text-slate-400 font-medium tabular-nums">
+                <span className="hidden sm:inline text-[10px] text-slate-400 font-medium tabular-nums">
                   {campaignsOnDay.length}
                 </span>
               )}
             </div>
 
-            {/* Apple Reminders 스타일 일정 목록 */}
-            <div className="space-y-1 mt-1 flex-1">
+            {/* 좁은 화면: 점으로만 표시 */}
+            {campaignsOnDay.length > 0 && (
+              <div className="flex flex-wrap gap-0.5 sm:hidden">
+                {campaignsOnDay.slice(0, 4).map((campaign) => (
+                  <span
+                    key={campaign.id}
+                    className="h-1.5 w-1.5 rounded-full"
+                    style={{ backgroundColor: campaign.color || '#3b82f6' }}
+                  />
+                ))}
+              </div>
+            )}
+
+            {/* 넓은 화면: Apple Reminders 스타일 일정 목록 */}
+            <div className="hidden sm:block space-y-1 mt-1 flex-1">
               {campaignsOnDay.slice(0, 3).map((campaign) => {
                 const isDone = isCampaignCompleted(campaign);
                 const color = campaign.color || '#3b82f6';
