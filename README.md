@@ -17,7 +17,9 @@
 | 지도 | **react-kakao-maps-sdk** (Kakao Maps) | 한국 친숙 UI, 무료 tier, POI 풍부 |
 | 백엔드 | **Supabase** (PostgreSQL) | 관계형 DB + 인증 + 스토리지 + 실시간을 한 번에 |
 | Geocoding | **Kakao Local API** (Naver 폴백) | 한국 주소 정확도 최고, 무료 300만건/월 |
-| 인증 | Supabase Auth (Email Magic Link + OAuth) | 별도 구축 불필요, RLS로 데이터 격리 |
+| 접근 제어 | Vercel 서버리스 DB 프록시 + `X-Trial-Token` | 개인용 앱이라 로그인 없이, 프록시가 토큰이 맞는 요청만 비밀 키로 Supabase에 전달 |
+
+> 🔐 **배포 시 필수**: Vercel 환경변수 `TRIAL_API_TOKEN`을 설정해야 `/api/db/*`가 동작합니다 (없으면 503). 브라우저는 처음 401을 받으면 이 토큰을 한 번 입력받아 그 기기에 저장합니다. 토큰은 추측할 수 없는 무작위 값(32자 이상, 예: `openssl rand -base64 32`)이어야 하며 32자 미만이면 503입니다. 로컬(맥)에서는 Vite 프록시가 로컬 토큰을 붙이고, 브라우저 토큰 입력은 꺼집니다. 테스트: `npm test`. Supabase Auth 코드(`AuthContext`)와 RLS 정책은 남아 있지만, 현재 데이터 경로는 프록시를 거치므로 RLS가 아니라 이 토큰으로 보호됩니다.
 | 비밀 관리 | [Infisical](https://infisical.com) (MIT 오픈소스) | 무료 tier, 감사 로그, Vercel 통합 |
 | 호스팅 | Vercel / Netlify | GitHub 연동 자동 배포, 무료 |
 

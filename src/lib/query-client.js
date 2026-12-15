@@ -18,7 +18,8 @@ export const queryClientInstance = new QueryClient({
       staleTime: 1000 * 60 * 5,        // 5분간 캐시 신선
       cacheTime: 1000 * 60 * 30,       // 30분간 메모리 유지
       refetchOnWindowFocus: false,
-      retry: 1,
+      // 토큰 오류(401)는 다시 시도해도 같으므로 재시도하지 않는다.
+      retry: (failureCount, error) => error?.status !== 401 && failureCount < 1,
     },
     mutations: {
       retry: 0,
