@@ -27,7 +27,11 @@ export default defineConfig({
       '/local-api': {
         target: 'http://127.0.0.1:8787',
         rewrite: (p) => p.replace(/^\/local-api/, ''),
-        headers: { 'X-Trial-Token': localToken },
+        // headers 옵션은 브라우저가 보낸 같은 이름의 헤더와 합쳐져 두 줄이 될 수 있다.
+        // setHeader로 덮어써서 항상 로컬 토큰 하나만 전달한다.
+        configure: (proxy) => {
+          proxy.on('proxyReq', (proxyReq) => proxyReq.setHeader('X-Trial-Token', localToken));
+        },
       },
     },
   },

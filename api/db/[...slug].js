@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { checkApiToken } from '../_auth.js';
 
 const rawUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '';
 const supabaseUrl = rawUrl.replace(/\/rest\/v1\/?$/, '');
@@ -14,13 +15,11 @@ function getSupabase() {
 }
 
 export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Trial-Token');
-
+  // 브라우저는 같은 오리진에서만 호출하므로 CORS 허용 헤더를 붙이지 않는다.
   if (req.method === 'OPTIONS') {
-    return res.status(200).end();
+    return res.status(204).end();
   }
+  if (!checkApiToken(req, res)) return;
 
   const { slug } = req.query;
     let parts = Array.isArray(slug) ? slug : (slug ? slug.split('/') : []);
@@ -105,6 +104,7 @@ export default async function handler(req, res) {
     return res.status(405).json({ detail: '지원하지 않는 메소드입니다' });
   } catch (err) {
     console.error('API Error:', err);
-    return res.status(500).json({ detail: err.message || '서버 오류' });
+    // 상세 오류(컬럼·제약 정보)는 서버 로그에만 남기고 응답에는 일반 메시지만 준다.
+    return res.status(500).json({ detail: '서버 오류가 발생했습니다.' });
   }
 }

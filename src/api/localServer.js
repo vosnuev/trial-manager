@@ -2,30 +2,49 @@
  * 맥에서 도는 로컬 서버(local-server) 호출.
  * Vite 개발 서버가 /local-api → 127.0.0.1:8787 로 넘겨준다 (아이폰도 같은 경로).
  */
+import { createTokenFetch, isLocalHost } from './tokenFetch';
+
 const BASE = '/local-api';
-// 토큰은 브라우저에 두지 않는다. Vite 프록시가 맥 쪽에서 X-Trial-Token 헤더를 붙인다.
+// Vercel 배포본에는 프록시가 없으므로, 401이면 배포용 토큰(TRIAL_API_TOKEN)을
+// 한 번 입력받아 이 기기의 localStorage에 저장하고 같은 요청을 다시 보낸다.
+// 동작 세부(동시 401·취소·틀린 토큰 삭제)는 tokenFetch.js와 tests/token-fetch.test.js 참고.
+const tokenFetch = createTokenFetch({
+  // dev와 로컬 preview(127.0.0.1)에서는 Vite 프록시가 토큰을 붙이므로 입력창을 끈다.
+  enabled: !import.meta.env.DEV && !isLocalHost(window.location.hostname),
+  key: 'trial-api-token',
+  header: 'X-Trial-Token',
+  fetchFn: (url, init) => fetch(url, init),
+  storage: {
+    get: (k) => { try { return window.localStorage.getItem(k) || ''; } catch { return ''; } },
+    set: (k, v) => { try { window.localStorage.setItem(k, v); } catch { /* 저장 불가 */ } },
+    remove: (k) => { try { window.localStorage.removeItem(k); } catch { /* 무시 */ } },
+  },
+  promptFn: () => window.prompt('서버 접근 토큰을 입력해 주세요 (Vercel 환경변수 TRIAL_API_TOKEN 값).'),
+});
 
 export async function localRequest(path, opts) {
   return request(path, opts);
 }
 
-async function request(path, { method = 'GET', json, body } = {}) {
+async function request(path, { method = 'GET', json, body, interactive = true } = {}) {
   const headers = {};
   if (json !== undefined) headers['Content-Type'] = 'application/json';
   let res;
   try {
-    res = await fetch(`${BASE}${path}`, {
+    res = await tokenFetch(`${BASE}${path}`, {
       method,
       headers,
       body: json !== undefined ? JSON.stringify(json) : body,
-    });
+    }, { interactive });
   } catch {
     throw new Error('로컬 서버에 연결할 수 없어요. 맥에서 서버가 켜져 있는지 확인해 주세요.');
   }
   if (!res.ok) {
     let detail = res.statusText;
     try { detail = (await res.json()).detail || detail; } catch { /* 본문 없음 */ }
-    throw new Error(typeof detail === 'string' ? detail : JSON.stringify(detail));
+    const error = new Error(typeof detail === 'string' ? detail : JSON.stringify(detail));
+    error.status = res.status; // react-query가 401은 재시도하지 않도록
+    throw error;
   }
   return res.json();
 }
@@ -41,7 +60,7 @@ export async function waitJob(jobId, onLog, intervalMs = 1500, maxWaitMs = 35 * 
   for (;;) {
     let job;
     try {
-      job = await request(`/api/jobs/${jobId}`);
+      job = await request(`/api/jobs/${jobId}`, { interactive: false }); // 폴링 중에는 입력창을 띄우지 않음
       misses = 0;
     } catch (e) {
       if (++misses > 5) throw new Error(`진행 상황을 확인할 수 없어요 (${e.message}). 작업은 맥에서 계속 진행 중일 수 있어요.`);
